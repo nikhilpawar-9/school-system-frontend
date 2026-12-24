@@ -9,16 +9,8 @@ export function AuthProvider({ children }) {
   );
 
   // Register and login 
-  const register = async (userData, role = "student") => {
-  let endpoint = `${API_URL}/register`; 
-
-  if (role === "student") {
-    endpoint = `${API_URL}/register-Student`;
-  } else if (role === "teacher") {
-    endpoint = `${API_URL}/register-teacher`;
-  }
-
-  const res = await fetch(endpoint, {
+  const register = async (userData) => {
+  const res = await fetch(`${API_URL}/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(userData),
@@ -29,20 +21,30 @@ export function AuthProvider({ children }) {
   return data;
 };
 
-  const login = async (username, password) => {
-    const res = await fetch(`${API_URL}/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Login failed");
+  const login = async (email, password) => {
+  const res = await fetch(`${API_URL}/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
 
-    localStorage.setItem("token", data.token);
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = { message: text };
+  }
+
+  if (!res.ok) throw new Error(data.message || "Login failed");
+
+  if (data.token) localStorage.setItem("token", data.token);
+  if (data.user) {
     localStorage.setItem("school_user", JSON.stringify(data.user));
     setUser(data.user);
-    return data;
-  };
+  }
+  return data;
+};
 
   const logout = () => {
     localStorage.removeItem("token");
