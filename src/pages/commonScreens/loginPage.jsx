@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const [formData, setFormData] = useState({
     username: "",
@@ -22,48 +24,40 @@ function Login() {
     setError("");
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    setError("");
 
     if (!formData.username || !formData.password) {
       setError("Please enter username and password.");
       return;
     }
 
-    const savedUser = localStorage.getItem("school_user");
+    try {
+      const data = await login(formData.username, formData.password);
+      const role = data.user?.role;
 
-    if (!savedUser) {
-      setError("Please register your account first.");
-      return;
-    }
-
-    const user = JSON.parse(savedUser);
-
-    if (
-      (formData.username === user.username ||
-        formData.username === user.email) &&
-      formData.password === user.password
-    ) {
-      localStorage.setItem("loggedInUser", JSON.stringify(user));
-
-      if (user.role === "student") {
-        navigate("/student-dashboard");
-      } else if (user.role === "teacher") {
-        navigate("/teacher-dashboard");
-      } else if (user.role === "admin") {
-        navigate("/admin-dashboard");
-      }
+      if (role === "teacher") {
+      navigate("/teacher-dashboard");
+    } else if (role === "student") {
+      navigate("/student-dashboard");
+    } else if (role === "admin") {
+      navigate("/admin-dashboard");
+    } else if (role === "hod") {
+      navigate("/hod-dashboard");
+    } else if (role === "non_teaching") {
+      navigate("/non-teaching-dashboard");
     } else {
-      setError("Invalid username or password.");
+      setError("Unknown role: " + userData.role);
+    }
+    } catch (err) {
+      setError(err.message || "Invalid username or password.");
     }
   }
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-
-      
       <div className="w-full max-w-xl bg-white p-8 rounded-lg shadow-md">
-
         <h2 className="text-3xl font-bold text-center text-gray-800 mb-1">
           Login
         </h2>
@@ -78,9 +72,7 @@ function Login() {
           </p>
         )}
 
-       
         <form onSubmit={handleSubmit} className="space-y-4">
-
           <input
             type="text"
             name="username"
@@ -90,7 +82,6 @@ function Login() {
             className="w-full border border-gray-300 rounded-md px-4 py-3 text-base outline-none focus:border-blue-500"
           />
 
-          
           <input
             type="password"
             name="password"
@@ -100,27 +91,20 @@ function Login() {
             className="w-full border border-gray-300 rounded-md px-4 py-3 text-base outline-none focus:border-blue-500"
           />
 
-          
           <button
             type="submit"
             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-md text-base transition"
           >
             Login
           </button>
-
         </form>
 
-        
         <p className="text-base text-center text-gray-600 mt-6">
           Don't have an account?{" "}
-          <Link
-            to="/register"
-            className="text-blue-600 hover:underline"
-          >
+          <Link to="/register" className="text-blue-600 hover:underline">
             Register
           </Link>
         </p>
-
       </div>
     </div>
   );
