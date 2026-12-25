@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+
 
 function AdmissionForm() {
+  const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [dob, setDob] = useState("");
   const [gender, setGender] = useState("");
@@ -41,6 +44,9 @@ function AdmissionForm() {
 
     setSuccess("Admission form submitted successfully!");
     handleReset();
+    setTimeout(() => {
+  navigate("/student/fee");
+}, 1000);
   }
 
   function handleReset() {
@@ -65,9 +71,10 @@ function AdmissionForm() {
             <p className="font-bold text-sm">Master School System</p>
             <p className="text-xs text-indigo-200">Classes 5th - 12th Portal</p>
           </div>
-          <a href="/login" className="text-xs text-indigo-200 hover:text-white">
-            ← Back to Home
-          </a>
+         <Link to="/login" className="text-xs text-indigo-200 hover:text-white">
+  ← Back to Home
+</Link>
+          
         </div>
       </header>
 
