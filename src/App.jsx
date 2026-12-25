@@ -110,7 +110,10 @@ function App() {
         {/* Fallback for unknown URLs */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <AdmissionForm />
+      <AccountSettings />
     </BrowserRouter>
+    
   );
 }
 
