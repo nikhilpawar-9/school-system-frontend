@@ -1,59 +1,86 @@
+import { useAuth } from "../../context/AuthContext";
 import { useState } from "react";
 
 function AdmissionForm() {
-  const [fullName, setFullName] = useState("");
-  const [dob, setDob] = useState("");
-  const [gender, setGender] = useState("");
-  const [standard, setStandard] = useState("");
-  const [previousSchool, setPreviousSchool] = useState("");
+  // 1. One single object for all form fields
+  const initialData = {
+    fullName: "",
+    dob: "",
+    gender: "",
+    standard: "",
+    previousSchool: "",
+    parentName: "",
+    mobile: "",
+    email: "",
+    address: "",
+  };
 
-  const [parentName, setParentName] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [email, setEmail] = useState("");
-  const [address, setAddress] = useState("");
-
+  const [formData, setFormData] = useState(initialData);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  function handleSubmit(e) {
+  // 2. One simple function to update any field using its "name"
+  function handleChange(e) {
+    const fieldName = e.target.name;
+    const fieldValue = e.target.value;
+
+    setFormData({
+      ...formData,            // keep the other fields the same
+      [fieldName]: fieldValue // update only the field the user typed in
+    });
+  }
+
+  // 3. Send the object directly to the backend
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setSuccess("");
 
+    // Simple validation
     if (
-      fullName === "" ||
-      dob === "" ||
-      gender === "" ||
-      standard === "" ||
-      parentName === "" ||
-      mobile === "" ||
-      email === "" ||
-      address === ""
+      !formData.fullName ||
+      !formData.dob ||
+      !formData.gender ||
+      !formData.standard ||
+      !formData.parentName ||
+      !formData.mobile ||
+      !formData.email ||
+      !formData.address
     ) {
       setError("Please fill all required fields.");
       return;
     }
 
-    if (mobile.length !== 10) {
+    if (formData.mobile.length !== 10) {
       setError("Enter a valid 10-digit mobile number.");
       return;
     }
 
-    setSuccess("Admission form submitted successfully!");
-    handleReset();
+    try {
+      // Replace the URL with the exact endpoint from Srushti's Swagger UI
+      const response = await fetch("http://localhost:8080/api/admissions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData), // sends the whole object at once!
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to submit admission form.");
+      }
+
+      setSuccess("Admission form submitted successfully!");
+      setFormData(initialData); // resets all fields back to empty
+    } catch (err) {
+      setError("Could not connect to server. Please try again later.");
+    }
   }
 
   function handleReset() {
-    setFullName("");
-    setDob("");
-    setGender("");
-    setStandard("");
-    setPreviousSchool("");
-    setParentName("");
-    setMobile("");
-    setEmail("");
-    setAddress("");
+    setFormData(initialData);
     setError("");
+    setSuccess("");
   }
 
   return (
@@ -108,9 +135,10 @@ function AdmissionForm() {
                   </label>
                   <input
                     type="text"
+                    name="fullName"
                     placeholder="Enter full name"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    value={formData.fullName}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
                 </div>
@@ -121,8 +149,9 @@ function AdmissionForm() {
                   </label>
                   <input
                     type="date"
-                    value={dob}
-                    onChange={(e) => setDob(e.target.value)}
+                    name="dob"
+                    value={formData.dob}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
                 </div>
@@ -132,8 +161,9 @@ function AdmissionForm() {
                     Gender *
                   </label>
                   <select
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value)}
+                    name="gender"
+                    value={formData.gender}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white"
                   >
                     <option value="">Select Gender</option>
@@ -148,8 +178,9 @@ function AdmissionForm() {
                     Applying for Standard *
                   </label>
                   <select
-                    value={standard}
-                    onChange={(e) => setStandard(e.target.value)}
+                    name="standard"
+                    value={formData.standard}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white"
                   >
                     <option value="">Select Standard</option>
@@ -170,9 +201,10 @@ function AdmissionForm() {
                   </label>
                   <input
                     type="text"
+                    name="previousSchool"
                     placeholder="Enter previous school name"
-                    value={previousSchool}
-                    onChange={(e) => setPreviousSchool(e.target.value)}
+                    value={formData.previousSchool}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
                 </div>
@@ -192,9 +224,10 @@ function AdmissionForm() {
                   </label>
                   <input
                     type="text"
+                    name="parentName"
                     placeholder="Enter parent name"
-                    value={parentName}
-                    onChange={(e) => setParentName(e.target.value)}
+                    value={formData.parentName}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
                 </div>
@@ -205,10 +238,11 @@ function AdmissionForm() {
                   </label>
                   <input
                     type="tel"
+                    name="mobile"
                     maxLength={10}
                     placeholder="10-digit mobile number"
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
+                    value={formData.mobile}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
                 </div>
@@ -219,9 +253,10 @@ function AdmissionForm() {
                   </label>
                   <input
                     type="email"
+                    name="email"
                     placeholder="parent@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={formData.email}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
                 </div>
@@ -232,9 +267,10 @@ function AdmissionForm() {
                   </label>
                   <textarea
                     rows={3}
+                    name="address"
                     placeholder="Enter full address"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
+                    value={formData.address}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
                 </div>
@@ -265,3 +301,30 @@ function AdmissionForm() {
 }
 
 export default AdmissionForm;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

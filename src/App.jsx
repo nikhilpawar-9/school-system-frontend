@@ -1,10 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import Login from "./pages/commonScreens/loginPage";
-import Register from "./pages/commonScreens/registerPage";
-import ProtectedRoute from "./commonComponents/ProtectedRoute";
-import DashboardLayout from "./commonComponents/DashboardLayout";
-import AdmissionForm from "./pages/student/admissionForm";
+import Login from "./pages/loginPage";
+import Register from "./pages/registerPage";
 
 function App() {
   return (
@@ -98,7 +95,10 @@ function App() {
         {/* Fallback for unknown URLs */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <AdmissionForm />
+      <AccountSettings />
     </BrowserRouter>
+    
   );
 }
 
