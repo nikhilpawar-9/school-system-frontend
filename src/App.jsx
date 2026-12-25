@@ -1,7 +1,11 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import Login from "./pages/loginPage";
-import Register from "./pages/registerPage";
+import Login from "./pages/commonScreens/loginPage";
+import Register from "./pages/commonScreens/registerPage";
+import ProtectedRoute from "./commonComponents/ProtectedRoute";
+import DashboardLayout from "./commonComponents/DashboardLayout";
+import AdmissionForm from "./pages/student/admissionForm";
+import FeePage from "./pages/student/feePage";
 
 function App() {
   return (
@@ -31,6 +35,17 @@ function App() {
             <ProtectedRoute allowedRoles={["STUDENT"]}>
               <DashboardLayout>
                 <AdmissionForm />
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/student/fee"
+          element={
+            <ProtectedRoute allowedRoles={["STUDENT"]}>
+              <DashboardLayout>
+                <FeePage />
               </DashboardLayout>
             </ProtectedRoute>
           }
@@ -103,3 +118,6 @@ function App() {
 }
 
 export default App;
+
+
+

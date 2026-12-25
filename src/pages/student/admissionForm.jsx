@@ -1,7 +1,9 @@
 import { useAuth } from "../../context/AuthContext";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 function AdmissionForm() {
+  const navigate = useNavigate();
   // 1. One single object for all form fields
   const initialData = {
     fullName: "",
@@ -75,6 +77,13 @@ function AdmissionForm() {
     } catch (err) {
       setError("Could not connect to server. Please try again later.");
     }
+
+    setSuccess("Admission form submitted successfully!");
+    handleReset(); // Reset the form after successful submission
+    setTimeout(() => {
+      navigate("/student/fee"); // Redirect to student fee page after submission
+    }, 2000);
+
   }
 
   function handleReset() {
