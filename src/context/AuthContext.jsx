@@ -47,13 +47,15 @@ export function AuthProvider({ children }) {
 
     if (!res.ok) throw new Error(data.message || "Login failed");
 
-    if (data.token) localStorage.setItem("token", data.token);
-    if (data.user) {
-      localStorage.setItem("school_user", JSON.stringify(data.user));
-      setUser(data.user);
-    }
-    return data;
-  };
+  if (data.token) localStorage.setItem("token", data.token);
+  const userObj = data.user || (data.role ? { email: data.email || email, role: data.role } : null);
+  
+  if (userObj) {
+    localStorage.setItem("school_user", JSON.stringify(userObj));
+    setUser(userObj);
+  }
+  return data;
+};
 
   const logout = () => {
     localStorage.removeItem("token");

@@ -34,26 +34,27 @@ function Login() {
     }
 
     try {
-      const data = await login(formData.username, formData.password);
-      const role = data.user?.role;
+  const data = await login(formData.username.trim(), formData.password);
+  const rawRole = data.user?.role || data.role || "";
+  const role = rawRole.toLowerCase().replace("role_", "");
 
-      if (role === "teacher") {
-      navigate("/teacher-dashboard");
-    } else if (role === "student") {
-      navigate("/student-dashboard");
-    } else if (role === "admin") {
-      navigate("/admin-dashboard");
-    } else if (role === "hod") {
-      navigate("/hod-dashboard");
-    } else if (role === "non_teaching") {
-      navigate("/non-teaching-dashboard");
-    } else {
-      setError("Unknown role: " + userData.role);
-    }
-    } catch (err) {
-      setError(err.message || "Invalid username or password.");
-    }
+  if (role === "teacher") {
+    navigate("/teacher-dashboard");
+  } else if (role === "student" || role === "user") {
+    navigate("/student-dashboard");
+  } else if (role === "admin") {
+    navigate("/admin-dashboard");
+  } else if (role === "hod") {
+    navigate("/hod-dashboard");
+  } else if (role === "non_teaching" || role === "nonteaching") {
+    navigate("/non-teaching-dashboard");
+  } else {
+    setError("Unknown role: " + rawRole);
   }
+  } catch (err) {
+    setError(err.message || "Invalid username or password.");
+  }
+}
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">

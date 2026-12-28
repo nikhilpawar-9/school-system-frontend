@@ -2,11 +2,9 @@ import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/commonScreens/loginPage";
 import Register from "./pages/commonScreens/registerPage";
-import ProtectedRoute from "./commonComponents/ProtectedRoute";
-import DashboardLayout from "./commonComponents/DashboardLayout";
+import ProtectedRoute from "./commonComponents/protectedRoute";
+import DashboardLayout from "./commonComponents/dashboardLayout";
 import AdmissionForm from "./pages/student/admissionForm";
-import FeePage from "./pages/student/feePage";
-import ExamForm from "./pages/student/examForm";
 
 function App() {
   return (
@@ -23,9 +21,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["STUDENT"]}>
               <DashboardLayout>
-                <h1 className="text-2xl font-bold text-slate-800">
-                  Student Dashboard
-                </h1>
+                <StudentDashboard />
               </DashboardLayout>
             </ProtectedRoute>
           }
@@ -41,38 +37,13 @@ function App() {
           }
         />
 
-        <Route
-          path="/student/fee"
-          element={
-            <ProtectedRoute allowedRoles={["STUDENT"]}>
-              <DashboardLayout>
-                <FeePage />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/student/exam"
-          element={
-            <ProtectedRoute allowedRoles={["STUDENT"]}>
-              <DashboardLayout>
-                <ExamForm />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-        
-
         {/* Teacher Route */}
         <Route
           path="/teacher-dashboard"
           element={
             <ProtectedRoute allowedRoles={["TEACHER"]}>
               <DashboardLayout>
-                <h1 className="text-2xl font-bold text-slate-800">
-                  Teacher Dashboard
-                </h1>
+                <TeacherDashboard />
               </DashboardLayout>
             </ProtectedRoute>
           }
