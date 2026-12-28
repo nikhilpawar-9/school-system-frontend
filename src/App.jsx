@@ -5,8 +5,6 @@ import Register from "./pages/commonScreens/registerPage";
 import ProtectedRoute from "./commonComponents/protectedRoute";
 import DashboardLayout from "./commonComponents/dashboardLayout";
 import AdmissionForm from "./pages/student/admissionForm";
-import StudentDashboard from "./pages/student/studentDashboard";
-import TeacherDashboard from "./pages/teacher/teacherDashboard";
 
 function App() {
   return (
@@ -34,16 +32,6 @@ function App() {
             <ProtectedRoute allowedRoles={["STUDENT"]}>
               <DashboardLayout>
                 <AdmissionForm />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/student/exam-form"
-          element={
-            <ProtectedRoute allowedRoles={["STUDENT"]}>
-              <DashboardLayout>
-                <h1 className="text-2xl font-bold text-slate-800">Exam Form</h1>
               </DashboardLayout>
             </ProtectedRoute>
           }
@@ -106,8 +94,14 @@ function App() {
         {/* Fallback for unknown URLs */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <AdmissionForm />
+      <AccountSettings />
     </BrowserRouter>
+    
   );
 }
 
 export default App;
+
+
+
