@@ -6,6 +6,7 @@ import ProtectedRoute from "./commonComponents/ProtectedRoute";
 import DashboardLayout from "./commonComponents/DashboardLayout";
 import AdmissionForm from "./pages/student/admissionForm";
 import FeePage from "./pages/student/feePage";
+import ExamForm from "./pages/student/examForm";
 
 function App() {
   return (
@@ -50,6 +51,18 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path="/student/exam"
+          element={
+            <ProtectedRoute allowedRoles={["STUDENT"]}>
+              <DashboardLayout>
+                <ExamForm />
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
+        
 
         {/* Teacher Route */}
         <Route
