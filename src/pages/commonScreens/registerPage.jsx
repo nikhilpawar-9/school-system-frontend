@@ -6,7 +6,7 @@ const ROLES = [
   { label: "Student", value: "STUDENT" },
   { label: "Teacher", value: "TEACHER" },
   { label: "Admin", value: "ADMIN" },
-  { label: "Non-Teaching", value: "NON_TEACHING" },
+  { label: "Non-Teaching", value: "NONTEACHING" },
   { label: "HOD", value: "HOD" },
 ];
 
@@ -26,13 +26,13 @@ function Register() {
     // Student fields
     standard: "",
     parentNo: "",
-    // Teacher fields
-    empId: "",
+    // Teacher / HOD / Non-Teaching fields
     department: "",
     subject: "",
     qualification: "",
     experience: "",
     joiningDate: "",
+    position: "",
     password: "",
     confirmPassword: "",
   });
@@ -151,7 +151,6 @@ function Register() {
 
     if (formData.role === "TEACHER") {
       if (
-        !formData.empId ||
         !formData.department ||
         !formData.subject ||
         !formData.qualification ||
@@ -163,10 +162,27 @@ function Register() {
       }
     }
 
-    if (formData.role === "HOD" && !formData.department.trim()) {
-      setError("Please enter your department.");
-      return;
-}
+    if (formData.role === "HOD") {
+      if (
+        !formData.department.trim() ||
+        formData.experience === "" ||
+        !formData.joiningDate
+      ) {
+        setError("Please fill all HOD details.");
+        return;
+      }
+    }
+
+    if (formData.role === "NONTEACHING") {
+      if (
+        !formData.position.trim() ||
+        !formData.qualification.trim() ||
+        !formData.joiningDate
+      ) {
+        setError("Please fill all non-teaching staff details.");
+        return;
+      }
+    }
 
     // Build single payload with role included
     const userData = {
@@ -185,7 +201,6 @@ function Register() {
         parentNo: formData.parentNo,
       }),
       ...(formData.role === "TEACHER" && {
-        empId: formData.empId.trim(),
         department: formData.department.trim(),
         subject: formData.subject.trim(),
         qualification: formData.qualification.trim(),
@@ -194,6 +209,17 @@ function Register() {
       }),
       ...(formData.role === "HOD" && {
         department: formData.department.trim(),
+        hodExperience: Number(formData.experience),
+        joiningDate: formData.joiningDate,
+      }),
+      ...(formData.role === "ADMIN" && {
+        adminName: formData.fullName.trim(),
+        mobileNumber: formData.mobileNo,
+      }),
+      ...(formData.role === "NONTEACHING" && {
+        position: formData.position.trim(),
+        qualification: formData.qualification.trim(),
+        joiningDate: formData.joiningDate,
       }),
     };
 
@@ -268,26 +294,71 @@ function Register() {
             className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
           />
 
-          {formData.role === "TEACHER" && (
-            <input
-              type="text"
-              name="empId"
-              placeholder="Employee ID (e.g. EMP001)"
-              value={formData.empId}
-              onChange={handleChange}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-            />
+          {formData.role === "HOD" && (
+            <>
+              <input
+                type="text"
+                name="department"
+                placeholder="Department (e.g. Science)"
+                value={formData.department}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+              />
+              <input
+                type="number"
+                name="experience"
+                placeholder="Experience (in years)"
+                min={0}
+                value={formData.experience}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+              />
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">
+                  Joining Date
+                </label>
+                <input
+                  type="date"
+                  name="joiningDate"
+                  value={formData.joiningDate}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                />
+              </div>
+            </>
           )}
 
-          {formData.role === "HOD" && (
-            <input
-              type="text"
-              name="department"
-              placeholder="Department (e.g. Science)"
-              value={formData.department}
-              onChange={handleChange}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-            />
+          {formData.role === "NONTEACHING" && (
+            <>
+              <input
+                type="text"
+                name="position"
+                placeholder="Position (e.g. Clerk, Librarian)"
+                value={formData.position}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                name="qualification"
+                placeholder="Qualification (e.g. B.Com, M.Lib.)"
+                value={formData.qualification}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+              />
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">
+                  Joining Date
+                </label>
+                <input
+                  type="date"
+                  name="joiningDate"
+                  value={formData.joiningDate}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                />
+              </div>
+            </>
           )}
 
           <input

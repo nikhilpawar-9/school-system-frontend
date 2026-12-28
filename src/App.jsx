@@ -2,9 +2,11 @@ import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/commonScreens/loginPage";
 import Register from "./pages/commonScreens/registerPage";
-import ProtectedRoute from "./commonComponents/ProtectedRoute";
-import DashboardLayout from "./commonComponents/DashboardLayout";
+import ProtectedRoute from "./commonComponents/protectedRoute";
+import DashboardLayout from "./commonComponents/dashboardLayout";
 import AdmissionForm from "./pages/student/admissionForm";
+import StudentDashboard from "./pages/student/studentDashboard";
+import TeacherDashboard from "./pages/teacher/teacherDashboard";
 
 function App() {
   return (
@@ -21,9 +23,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["STUDENT"]}>
               <DashboardLayout>
-                <h1 className="text-2xl font-bold text-slate-800">
-                  Student Dashboard
-                </h1>
+                <StudentDashboard />
               </DashboardLayout>
             </ProtectedRoute>
           }
@@ -38,6 +38,16 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/student/exam-form"
+          element={
+            <ProtectedRoute allowedRoles={["STUDENT"]}>
+              <DashboardLayout>
+                <h1 className="text-2xl font-bold text-slate-800">Exam Form</h1>
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
 
         {/* Teacher Route */}
         <Route
@@ -45,9 +55,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["TEACHER"]}>
               <DashboardLayout>
-                <h1 className="text-2xl font-bold text-slate-800">
-                  Teacher Dashboard
-                </h1>
+                <TeacherDashboard />
               </DashboardLayout>
             </ProtectedRoute>
           }
