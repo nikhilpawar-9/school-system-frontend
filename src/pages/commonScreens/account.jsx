@@ -209,8 +209,7 @@ export default function AccountSettings() {
                 <div className="p-6 space-y-6">
                   {/* Avatar & Photo Buttons */}
                   <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-gray-100">
-                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#191d52] to-[#343bc2] text-white flex items-center justify-center text-xl font-bold shrink-0">
-                      AS
+                  <div className="w-16 h-16 rounded-full bg-linear-to-br from-[#191d52] to-[#343bc2] text-white flex items-center justify-center text-xl font-bold shrink-0">                      AS
                     </div>
                     <div>
                       <div className="flex items-center gap-3">
