@@ -5,6 +5,12 @@ import Register from "./pages/commonScreens/registerPage";
 import ProtectedRoute from "./commonComponents/protectedRoute";
 import DashboardLayout from "./commonComponents/dashboardLayout";
 import AdmissionForm from "./pages/student/admissionForm";
+import StudentDashboard from "./pages/student/studentDashboard";
+import TeacherDashboard from "./pages/teacher/teacherDashboard";
+import HodDashboard from "./pages/hod/hodDashboard";
+import NonTeachingDashboard from "./pages/nonTeaching/nonTeachingDashboard";
+import AdminDashboard from "./pages/admin/adminDashboard";
+import ExamForm from "./pages/student/examForm";
 
 function App() {
   return (
@@ -36,6 +42,16 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/student/exam-form"
+          element={
+            <ProtectedRoute allowedRoles={["STUDENT"]}>
+              <DashboardLayout>
+                <ExamForm />
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
 
         {/* Teacher Route */}
         <Route
@@ -55,9 +71,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["HOD"]}>
               <DashboardLayout>
-                <h1 className="text-2xl font-bold text-slate-800">
-                  HOD Dashboard
-                </h1>
+                <HodDashboard />
               </DashboardLayout>
             </ProtectedRoute>
           }
@@ -69,9 +83,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["NON_TEACHING"]}>
               <DashboardLayout>
-                <h1 className="text-2xl font-bold text-slate-800">
-                  Non-Teaching Dashboard
-                </h1>
+                <NonTeachingDashboard />
               </DashboardLayout>
             </ProtectedRoute>
           }
@@ -83,9 +95,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["ADMIN"]}>
               <DashboardLayout>
-                <h1 className="text-2xl font-bold text-slate-800">
-                  Admin Dashboard
-                </h1>
+                <AdminDashboard />
               </DashboardLayout>
             </ProtectedRoute>
           }
@@ -94,14 +104,8 @@ function App() {
         {/* Fallback for unknown URLs */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <AdmissionForm />
-      <AccountSettings />
     </BrowserRouter>
-    
   );
 }
 
 export default App;
-
-
-
