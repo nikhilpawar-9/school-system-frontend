@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext"; 
 
 export default function AccountSettings() {
   // =========================================================================
@@ -10,6 +11,12 @@ export default function AccountSettings() {
 
   // Green success message shown at the top after saving
   const [message, setMessage] = useState("");
+
+
+
+  const { user, fetchUserById } = useAuth();
+
+
 
   // Student Profile fields (one simple variable for each input)
   const [fullName, setFullName] = useState("Aarav Sharma");
@@ -31,6 +38,29 @@ export default function AccountSettings() {
   const [smsAttendance, setSmsAttendance] = useState(true);
   const [examSchedules, setExamSchedules] = useState(true);
   const [feeReminders, setFeeReminders] = useState(true);
+
+// =========================================================================
+  // 2. LOAD LOGGED-IN USER DATA BY ID
+  // =========================================================================
+  useEffect(() => {
+    const userId = user?.id || user?._id || user?.userId;
+    if (!userId) return;
+
+    fetchUserById(userId)
+      .then((data) => {
+        if (data.fullname || data.fullName) setFullName(data.fullname || data.fullName);
+        if (data.username) setUsername(data.username);
+        if (data.email) setEmail(data.email);
+        if (data.mobileNo || data.mobile) setMobile(data.mobileNo || data.mobile);
+        if (data.gender) setGender(data.gender);
+        if (data.birthDate || data.dob) setDob(data.birthDate || data.dob);
+        if (data.address) setAddress(data.address);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch user details:", err.message);
+      });
+  }, [user]);
+
 
   // =========================================================================
   // 2. SIMPLE FUNCTIONS
