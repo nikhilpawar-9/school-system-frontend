@@ -12,7 +12,11 @@ export function AuthProvider({ children }) {
     JSON.parse(localStorage.getItem("student_admission")) || null
   );
 
+<<<<<<< Updated upstream
   // register
+=======
+  // POST /api/auth/register
+>>>>>>> Stashed changes
   const register = async (userData) => {
     const res = await fetch(`${API_URL}/auth/register`, {
       method: "POST",
@@ -25,7 +29,11 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+<<<<<<< Updated upstream
   // login
+=======
+  // POST /api/auth/login
+>>>>>>> Stashed changes
   const login = async (email, password) => {
     const res = await fetch(`${API_URL}/auth/login`, {
       method: "POST",
@@ -58,7 +66,11 @@ export function AuthProvider({ children }) {
     setAdmission(null);
   };
 
+<<<<<<< Updated upstream
   // send-otp
+=======
+  // POST /api/auth/send-otp?email=...
+>>>>>>> Stashed changes
   const sendOtp = async (email) => {
     const res = await fetch(
       `${API_URL}/auth/send-otp?email=${encodeURIComponent(email)}`,
@@ -72,7 +84,11 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+<<<<<<< Updated upstream
   // verify-otp
+=======
+  // POST /api/auth/verify-otp
+>>>>>>> Stashed changes
   const verifyOtp = async (email, otp) => {
     const res = await fetch(`${API_URL}/auth/verify-otp`, {
       method: "POST",
@@ -85,7 +101,29 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+<<<<<<< Updated upstream
   // admissions
+=======
+  
+
+  // GET /api/auth/users/{id}
+  const getUserById = async (id) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/auth/users/${id}`, {
+      method: "GET",
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to fetch user");
+    return data;
+  };
+
+  // POST /api/admissions
+>>>>>>> Stashed changes
   const submitAdmission = async (admissionData) => {
     const token = localStorage.getItem("token");
 
@@ -109,7 +147,11 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+<<<<<<< Updated upstream
   // clock-in
+=======
+  // POST /api/attendance/clock-in
+>>>>>>> Stashed changes
   const clockIn = async (role) => {
     const token = localStorage.getItem("token");
 
@@ -128,6 +170,7 @@ export function AuthProvider({ children }) {
 
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Clock-in failed");
+<<<<<<< Updated upstream
     return data;
   };
 
@@ -230,18 +273,35 @@ export function AuthProvider({ children }) {
     const token = localStorage.getItem("token");
 
     const res = await fetch(`${API_URL}/exams`, {
+=======
+    return data;
+  };
+
+  // POST /api/attendance/clock-out
+  const clockOut = async (role) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/attendance/clock-out`, {
+>>>>>>> Stashed changes
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: JSON.stringify({
+<<<<<<< Updated upstream
         ...examData,
         examFee: Number(examData.examFee),
+=======
+        email: user?.email || "",
+        role,
+        clockOutTime: new Date().toISOString(),
+>>>>>>> Stashed changes
       }),
     });
 
     const data = await res.json();
+<<<<<<< Updated upstream
     if (!res.ok) throw new Error(data.message || "Failed to submit exam form");
     return data;
   };
@@ -285,6 +345,29 @@ export function AuthProvider({ children }) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Failed to fetch user");
     return data;
+=======
+    if (!res.ok) throw new Error(data.message || "Clock-out failed");
+    return data;
+  };
+
+  // GET /api/attendance/summary?email=...
+  const getAttendanceSummary = async () => {
+    const token = localStorage.getItem("token");
+    const email = user?.email || "";
+
+    const res = await fetch(
+      `${API_URL}/attendance/summary?email=${encodeURIComponent(email)}`,
+      {
+        headers: {
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+      }
+    );
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to fetch attendance summary");
+    return data; // { email, role, presentDays }
+>>>>>>> Stashed changes
   };
 
   return (
@@ -297,15 +380,19 @@ export function AuthProvider({ children }) {
         logout,
         sendOtp,
         verifyOtp,
+        getUserById,
         submitAdmission,
         clockIn,
         clockOut,
         getAttendanceSummary,
+<<<<<<< Updated upstream
         getPendingUsers,
         updateUserStatus,
         getApprovedUsers,
         submitExamForm,
         submitFeePayment,
+=======
+>>>>>>> Stashed changes
       }}
     >
       {children}
