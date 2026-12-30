@@ -3,23 +3,18 @@ import { createContext, useContext, useState } from "react";
 const AuthContext = createContext(null);
 const API_URL = import.meta.env.VITE_API_URL;
 
-// 1. Added: Clean base URL for admissions
-const BASE_URL = (API_URL || "").replace(/\/api\/auth\/?$/, "");
-const ADMISSIONS_URL = `${BASE_URL}/api/admissions`;
-
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(
     JSON.parse(localStorage.getItem("school_user")) || null
   );
 
-  // 2. Added: admission state
   const [admission, setAdmission] = useState(
     JSON.parse(localStorage.getItem("student_admission")) || null
   );
 
-  // Register and login
+  // register
   const register = async (userData) => {
-    const res = await fetch(`${API_URL}/register`, {
+    const res = await fetch(`${API_URL}/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(userData),
@@ -30,69 +25,71 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  // login
   const login = async (email, password) => {
-    const res = await fetch(`${API_URL}/login`, {
+    const res = await fetch(`${API_URL}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
 
-    const text = await res.text();
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { message: text };
-    }
-
+    const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Login failed");
 
-  if (data.token) localStorage.setItem("token", data.token);
-  const userObj = data.user || (data.role ? { email: data.email || email, role: data.role } : null);
-  
-  if (userObj) {
-    localStorage.setItem("school_user", JSON.stringify(userObj));
-    setUser(userObj);
-  }
-  return data;
-};
+    if (data.token) localStorage.setItem("token", data.token);
+
+    const userObj =
+      data.user ||
+      (data.role ? { email: data.email || email, role: data.role } : null);
+
+    if (userObj) {
+      localStorage.setItem("school_user", JSON.stringify(userObj));
+      setUser(userObj);
+    }
+
+    return data;
+  };
 
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("school_user");
-    localStorage.removeItem("student_admission"); // 4. Added cleanup
+    localStorage.removeItem("student_admission");
     setUser(null);
     setAdmission(null);
   };
 
-  // sendOtp & verifyOtp
+  // send-otp
   const sendOtp = async (email) => {
-    const response = await fetch(
-      `${API_URL}/send-otp?email=${encodeURIComponent(email)}`,
+    const res = await fetch(
+      `${API_URL}/auth/send-otp?email=${encodeURIComponent(email)}`,
       {
         method: "POST",
       }
     );
 
-    const text = await response.text();
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { message: text };
-    }
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to send OTP");
-    }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to send OTP");
     return data;
   };
 
-  // POST /api/admissions — Submit and store admission form
+  // verify-otp
+  const verifyOtp = async (email, otp) => {
+    const res = await fetch(`${API_URL}/auth/verify-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, otp }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Invalid OTP");
+    return data;
+  };
+
+  // admissions
   const submitAdmission = async (admissionData) => {
     const token = localStorage.getItem("token");
 
-    const response = await fetch(ADMISSIONS_URL, {
+    const res = await fetch(`${API_URL}/admissions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -104,45 +101,192 @@ export function AuthProvider({ children }) {
       }),
     });
 
-    const text = await response.text();
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { message: text };
-    }
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to submit admission form");
-    }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to submit admission form");
 
     localStorage.setItem("student_admission", JSON.stringify(data));
     setAdmission(data);
     return data;
   };
 
-  const verifyOtp = async (email, otp) => {
-    const response = await fetch(`${API_URL}/verify-otp`, {
+  // clock-in
+  const clockIn = async (role) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/attendance/clock-in`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, otp }),
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify({
+        email: user?.email || "",
+        role,
+        clockInTime: new Date().toISOString(),
+      }),
     });
 
-    const text = await response.text();
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { message: text };
-    }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Clock-in failed");
+    return data;
+  };
 
-    if (!response.ok) {
-      throw new Error(data.message || "Invalid OTP");
+  // clock-out
+  const clockOut = async (role) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/attendance/clock-out`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify({
+        email: user?.email || "",
+        role,
+        clockOutTime: new Date().toISOString(),
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Clock-out failed");
+    return data;
+  };
+
+  // attendance
+  const getAttendanceSummary = async () => {
+    const token = localStorage.getItem("token");
+    const email = user?.email || "";
+
+    const res = await fetch(
+      `${API_URL}/attendance/summary?email=${encodeURIComponent(email)}`,
+      {
+        headers: {
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+      }
+    );
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to fetch attendance summary");
+    return data; // { email, role, presentDays }
+  };
+
+  // pending-users
+  const getPendingUsers = async () => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/auth/pending-users`, {
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to fetch pending users");
+    return data;
+  };
+
+  // approved-users
+  const getApprovedUsers = async () => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/auth/approved-users`, {
+      method: "GET",
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || "Failed to fetch approved users");
+    }
+    return Array.isArray(data) ? data : data.users || data.data || [];
+  };
+
+  // update status 
+  const updateUserStatus = async (userId, role, status) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/auth/${status}/${userId}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify({ role, status }), // keep only { role } if backend doesn't need status in body too
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || `Failed to update status to ${status}`);
     }
     return data;
   };
 
-  // 3. Added: admission and submitAdmission in Provider value
+  // exams form 
+  const submitExamForm = async (examData) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/exams`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify({
+        ...examData,
+        examFee: Number(examData.examFee),
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to submit exam form");
+    return data;
+  };
+
+// fees
+  const submitFeePayment = async (feeData) => {
+    const token = localStorage.getItem("token");
+    const total = Number(feeData.totalAmount);
+    const paid = Number(feeData.paidAmount);
+
+    const res = await fetch(`${API_URL}/fees`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify({
+        studentId: feeData.studentId,
+        totalAmount: total,
+        paidAmount: paid,
+        balance: total - paid,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Fee payment failed!");
+    return data;
+  };
+
+  //  get user
+    const getUserById = async (id) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/auth/users/${id}`, {
+      method: "GET",
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to fetch user");
+    return data;
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -154,6 +298,14 @@ export function AuthProvider({ children }) {
         sendOtp,
         verifyOtp,
         submitAdmission,
+        clockIn,
+        clockOut,
+        getAttendanceSummary,
+        getPendingUsers,
+        updateUserStatus,
+        getApprovedUsers,
+        submitExamForm,
+        submitFeePayment,
       }}
     >
       {children}

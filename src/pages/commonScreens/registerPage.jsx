@@ -225,11 +225,13 @@ function Register() {
 
     try {
       await register(userData);
-      setSuccess("Registration successful! Redirecting to login...");
+      setSuccess(
+        "Registration request sent! You can log in once the admin approves your account."
+      );
 
       setTimeout(() => {
         navigate("/login");
-      }, 1000);
+      }, 2500);
     } catch (err) {
       setError(err.message || "Registration failed. Please try again.");
     }

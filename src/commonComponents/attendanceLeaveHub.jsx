@@ -13,14 +13,6 @@ const formatClock = (date) =>
     timeZone: "Asia/Kolkata",
   });
 
-const formatDuration = (ms) => {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
-  const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-  const secs = String(totalSec % 60).padStart(2, "0");
-  return `${hrs}h ${mins}m ${secs}s`;
-};
-
 export default function AttendanceLeaveHub({
   roleKey,
   badgeLabel,
@@ -31,18 +23,38 @@ export default function AttendanceLeaveHub({
 }) {
   const { user } = useAuth();
   const dispatch = useDispatch();
-  const sessionKey = `${roleKey.toLowerCase()}_attendance_session`;
+  const storageKey = `${roleKey.toLowerCase()}_attendance`;
 
-  const [now, setNow] = useState(new Date());
-  const [session, setSession] = useState(() => {
+  // 1. Live current time (updates every second)
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  // 2. Simple attendance states: idle | clocked_in | clocked_out
+  const [status, setStatus] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(sessionKey));
-      return saved || { status: "idle", clockInAt: null, clockOutAt: null };
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      return saved?.status || "idle";
     } catch {
-      return { status: "idle", clockInAt: null, clockOutAt: null };
+      return "idle";
+    }
+  });
+  const [clockInTime, setClockInTime] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      return saved?.clockInTime || null;
+    } catch {
+      return null;
+    }
+  });
+  const [clockOutTime, setClockOutTime] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      return saved?.clockOutTime || null;
+    } catch {
+      return null;
     }
   });
 
+  // Leave modal states
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [leaveForm, setLeaveForm] = useState({
     fromDate: "",
@@ -51,27 +63,58 @@ export default function AttendanceLeaveHub({
   });
   const [leaveMessage, setLeaveMessage] = useState("");
 
+  // 3. Run live clock every 1 second
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
     return () => clearInterval(timer);
   }, []);
 
+  // Notify parent dashboard whenever attendance state changes
   useEffect(() => {
-    if (onSessionChange) onSessionChange(session);
-  }, [session, onSessionChange]);
+    if (onSessionChange) {
+      onSessionChange({ status, clockInTime, clockOutTime });
+    }
+  }, [status, clockInTime, clockOutTime, onSessionChange]);
 
-  const saveSession = (next) => {
-    setSession(next);
-    localStorage.setItem(sessionKey, JSON.stringify(next));
-  };
-
+  // 4. Clock In button click
   const handleClockIn = () => {
-    saveSession({ status: "active", clockInAt: Date.now(), clockOutAt: null });
+    const now = new Date().toISOString();
+    setStatus("clocked_in");
+    setClockInTime(now);
+    setClockOutTime(null);
+
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ status: "clocked_in", clockInTime: now, clockOutTime: null })
+    );
   };
 
+  // 5. Clock Out button click
   const handleClockOut = () => {
-    saveSession({ ...session, status: "completed", clockOutAt: Date.now() });
+    const now = new Date().toISOString();
+    setStatus("clocked_out");
+    setClockOutTime(now);
+
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ status: "clocked_out", clockInTime, clockOutTime: now })
+    );
   };
+
+  // 6. Calculate worked time (hh:mm:ss)
+  const getWorkedDuration = () =>{
+    if(!clockInTime) return "00h 00m 00s"
+    const start = new Date(clockInTime).getTime();
+    const end = clockOutTime ? new Date(clockOutTime).getTime() : currentTime.getTime();
+    const totalSeconds = Math.max(0, Math.floor((end - start) / 1000));
+
+    const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
+    const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+    const secs = String(totalSeconds % 60).padStart(2, "0");
+    return `${hrs}h ${mins}m ${secs}s`;
+  }
 
   const handleLeaveSubmit = (e) => {
     e.preventDefault();
@@ -102,14 +145,7 @@ export default function AttendanceLeaveHub({
     }, 1000);
   };
 
-  const elapsedMs =
-    session.clockInAt && session.status === "active"
-      ? now.getTime() - session.clockInAt
-      : session.clockInAt && session.clockOutAt
-      ? session.clockOutAt - session.clockInAt
-      : 0;
-
-  const todayDateLabel = now.toLocaleDateString("en-IN", {
+  const todayDateLabel = currentTime.toLocaleDateString("en-IN", {
     weekday: "short",
     day: "2-digit",
     month: "short",
@@ -119,9 +155,9 @@ export default function AttendanceLeaveHub({
 
   const statusBadge = {
     idle: { label: "Not clocked in yet", dot: "bg-slate-400", text: "text-slate-300" },
-    active: { label: "Clocked in", dot: "bg-emerald-400", text: "text-emerald-400" },
-    completed: { label: "Clocked out for today", dot: "bg-sky-400", text: "text-sky-400" },
-  }[session.status];
+    clocked_in: { label: "Clocked in", dot: "bg-emerald-400", text: "text-emerald-400" },
+    clocked_out: { label: "Clocked out for today", dot: "bg-sky-400", text: "text-sky-400" },
+  }[status];
 
   return (
     <>
@@ -145,7 +181,7 @@ export default function AttendanceLeaveHub({
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
             <span>
               Auto-Cutoff: <strong className="text-amber-300">05:00 PM</strong> (missed
-              clock-out may be marked as Half Day)
+              clock-out may be marked as Absent Day)
             </span>
           </div>
         </div>
@@ -156,24 +192,22 @@ export default function AttendanceLeaveHub({
               Current System Time (IST)
             </p>
             <p className="text-3xl font-bold tracking-tight mt-1 tabular-nums">
-              {formatClock(now)}
+              {formatClock(currentTime)}
             </p>
             <div className="flex items-center gap-2 mt-1.5 text-xs">
               <span className={`w-2 h-2 rounded-full ${statusBadge.dot}`} />
               <span className={statusBadge.text}>
                 {statusBadge.label}
-                {session.clockInAt
-                  ? ` at ${formatClock(new Date(session.clockInAt))}`
-                  : ""}
+                {clockInTime ? ` at ${formatClock(new Date(clockInTime))}` : ""}
               </span>
-              {session.clockInAt && (
-                <span className="text-slate-400">({formatDuration(elapsedMs)})</span>
+              {clockInTime && (
+                <span className="text-slate-400">({getWorkedDuration()})</span>
               )}
             </div>
           </div>
 
           <div className="space-y-2.5">
-            {session.status === "idle" && (
+            {status === "idle" && (
               <button
                 onClick={handleClockIn}
                 className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
@@ -183,7 +217,7 @@ export default function AttendanceLeaveHub({
               </button>
             )}
 
-            {session.status === "active" && (
+            {status === "clocked_in" && (
               <button
                 onClick={handleClockOut}
                 className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
@@ -193,7 +227,7 @@ export default function AttendanceLeaveHub({
               </button>
             )}
 
-            {session.status === "completed" && (
+            {status === "clocked_out" && (
               <button
                 onClick={handleClockIn}
                 className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
