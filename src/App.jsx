@@ -11,6 +11,7 @@ import HodDashboard from "./pages/hod/hodDashboard";
 import NonTeachingDashboard from "./pages/nonTeaching/nonTeachingDashboard";
 import AdminDashboard from "./pages/admin/adminDashboard";
 import ExamForm from "./pages/student/examForm";
+import PendingApprovals from "./pages/admin/pendingApprovals";
 
 function App() {
   return (
@@ -77,11 +78,22 @@ function App() {
           }
         />
 
+        <Route
+          path="/admin/approvals"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <DashboardLayout>
+                <PendingApprovals />
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
+
         {/* Non-Teaching Route */}
         <Route
           path="/non-teaching-dashboard"
           element={
-            <ProtectedRoute allowedRoles={["NON_TEACHING"]}>
+            <ProtectedRoute allowedRoles={["NONTEACHING", "NON_TEACHING"]}>
               <DashboardLayout>
                 <NonTeachingDashboard />
               </DashboardLayout>

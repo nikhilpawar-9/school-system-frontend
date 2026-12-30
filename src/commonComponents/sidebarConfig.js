@@ -28,7 +28,7 @@ export const SIDEBAR_MENU = {
     { label: "Reports", path: "/hod/reports", icon: ClipboardList },
     { label: "Profile", path: "/profile", icon: User },
   ],
-  NON_TEACHING: [
+  NONTEACHING: [
     { label: "Dashboard", path: "/non-teaching-dashboard", icon: LayoutDashboard },
     { label: "My Tasks", path: "/non-teaching/tasks", icon: ClipboardList },
     { label: "Notices", path: "/non-teaching/notices", icon: Bell },
@@ -36,7 +36,7 @@ export const SIDEBAR_MENU = {
   ],
   ADMIN: [
     { label: "Dashboard", path: "/admin-dashboard", icon: LayoutDashboard },
-    { label: "Manage Users", path: "/admin/users", icon: Users },
+    { label: "Manage Users", path: "/admin/approvals", icon: Users },
     { label: "Notices", path: "/admin/notices", icon: Bell },
     { label: "Profile", path: "/profile", icon: User },
   ],

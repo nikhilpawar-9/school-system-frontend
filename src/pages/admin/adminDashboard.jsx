@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { updateLeaveStatus } from "../../store/leaveSlice";
 import AttendanceLeaveHub from "../../commonComponents/attendanceLeaveHub";
 import LeaveRequestsTable from "../../commonComponents/leaveRequestsTable";
+import PendingApprovals from "./pendingApprovals";
 
 const normalizeRole = (role = "") => role.toUpperCase().replace("_", "");
 
@@ -26,7 +27,7 @@ export default function AdminDashboard() {
 
   const totalPending = allStaffRequests.filter(
     (item) => item.status === "Pending"
-  ).length;y
+  ).length;
 
   const myLeaves = leaves.filter(
     (item) =>
@@ -106,6 +107,9 @@ export default function AdminDashboard() {
           requests={myLeaves}
         />
       )}
+
+      {/* Both Pending Requests & Approved Users are inside PendingApprovals */}
+      <PendingApprovals />
     </div>
   );
 }

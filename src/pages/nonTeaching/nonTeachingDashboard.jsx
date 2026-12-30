@@ -19,7 +19,7 @@ export default function NonTeachingDashboard() {
   return (
     <div className="space-y-6">
       <AttendanceLeaveHub
-        roleKey="NON_TEACHING"
+        roleKey="NONTEACHING"
         badgeLabel="Staff Attendance Hub"
         title="Non-Teaching Staff Attendance & Leave Portal"
         subtitle="Track your daily clock-in and clock-out times and apply for leave."
