@@ -27,16 +27,16 @@ export function AuthProvider({ children }) {
 
   // login
   const login = async (email, password) => {
-    const res = await fetch(`${API_URL}/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
+  const res = await fetch(`${API_URL}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
 
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Login failed");
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Login failed");
 
-    if (data.token) localStorage.setItem("token", data.token);
+  if (data.token) localStorage.setItem("token", data.token);
 
     const userObj =
       data.user ||
@@ -52,8 +52,8 @@ export function AuthProvider({ children }) {
       setUser(userObj);
     }
 
-    return data;
-  };
+  return data;
+};
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -117,6 +117,8 @@ export function AuthProvider({ children }) {
   // clock-in
   const clockIn = async (role) => {
     const token = localStorage.getItem("token");
+    const userId = user?.id;
+    if (!userId) throw new Error("User ID not found. Please log in again.");
 
     const res = await fetch(`${API_URL}/attendance/clock-in`, {
       method: "POST",
@@ -125,7 +127,7 @@ export function AuthProvider({ children }) {
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: JSON.stringify({
-        email: user?.email || "",
+        userId,
         role,
         clockInTime: new Date().toISOString(),
       }),
@@ -139,6 +141,8 @@ export function AuthProvider({ children }) {
   // clock-out
   const clockOut = async (role) => {
     const token = localStorage.getItem("token");
+    const userId = user?.id;
+    if (!userId) throw new Error("User ID not found. Please log in again.");
 
     const res = await fetch(`${API_URL}/attendance/clock-out`, {
       method: "POST",
@@ -147,7 +151,7 @@ export function AuthProvider({ children }) {
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: JSON.stringify({
-        email: user?.email || "",
+        userId,
         role,
         clockOutTime: new Date().toISOString(),
       }),
@@ -158,13 +162,14 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  // attendance
+  // attendance 
   const getAttendanceSummary = async () => {
     const token = localStorage.getItem("token");
-    const email = user?.email || "";
+    const userId = user?.id;
+    if (!userId) throw new Error("User ID not found. Please log in again.");
 
     const res = await fetch(
-      `${API_URL}/attendance/summary?email=${encodeURIComponent(email)}`,
+      `${API_URL}/attendance/summary?userId=${encodeURIComponent(userId)}`,
       {
         headers: {
           ...(token && { Authorization: `Bearer ${token}` }),
@@ -174,7 +179,7 @@ export function AuthProvider({ children }) {
 
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Failed to fetch attendance summary");
-    return data; // { email, role, presentDays }
+    return data; // { userId, role, presentDays }
   };
 
   // pending-users
