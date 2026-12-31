@@ -25,10 +25,8 @@ export default function AttendanceLeaveHub({
   const dispatch = useDispatch();
   const storageKey = `${roleKey.toLowerCase()}_attendance`;
 
-  // 1. Live current time (updates every second)
   const [currentTime, setCurrentTime] = useState(new Date());
 
-  // 2. Simple attendance states: idle | clocked_in | clocked_out
   const [status, setStatus] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -54,7 +52,7 @@ export default function AttendanceLeaveHub({
     }
   });
 
-  // Leave modal states
+  // Leave modal 
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [leaveForm, setLeaveForm] = useState({
     fromDate: "",
@@ -63,7 +61,6 @@ export default function AttendanceLeaveHub({
   });
   const [leaveMessage, setLeaveMessage] = useState("");
 
-  // 3. Run live clock every 1 second
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
@@ -71,14 +68,12 @@ export default function AttendanceLeaveHub({
     return () => clearInterval(timer);
   }, []);
 
-  // Notify parent dashboard whenever attendance state changes
   useEffect(() => {
     if (onSessionChange) {
       onSessionChange({ status, clockInTime, clockOutTime });
     }
   }, [status, clockInTime, clockOutTime, onSessionChange]);
 
-  // 4. Clock In button click
   const handleClockIn = () => {
     const now = new Date().toISOString();
     setStatus("clocked_in");
@@ -91,7 +86,6 @@ export default function AttendanceLeaveHub({
     );
   };
 
-  // 5. Clock Out button click
   const handleClockOut = () => {
     const now = new Date().toISOString();
     setStatus("clocked_out");
@@ -103,7 +97,6 @@ export default function AttendanceLeaveHub({
     );
   };
 
-  // 6. Calculate worked time (hh:mm:ss)
   const getWorkedDuration = () =>{
     if(!clockInTime) return "00h 00m 00s"
     const start = new Date(clockInTime).getTime();

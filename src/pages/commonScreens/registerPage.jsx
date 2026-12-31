@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -24,10 +23,8 @@ function Register() {
     gender: "",
     birthDate: "",
     address: "",
-    // Student fields
     standard: "",
     parentNo: "",
-    // Teacher / HOD / Non-Teaching fields
     department: "",
     subject: "",
     qualification: "",
@@ -38,10 +35,8 @@ function Register() {
     confirmPassword: "",
   });
 
-  // Email OTP state (unchanged)
   const [otp, setOtp] = useState("");
   const [otpStatus, setOtpStatus] = useState("idle");
-  // "idle" | "sending" | "sent" | "verifying" | "verified"
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -51,7 +46,6 @@ function Register() {
     setFormData({ ...formData, [name]: value });
     setError("");
 
-    // Reset verification if the user edits their email
     if (name === "email") {
       setOtpStatus("idle");
       setOtp("");
@@ -185,7 +179,6 @@ function Register() {
       }
     }
 
-    // Build single payload with role included
     const userData = {
       role: formData.role,
       fullname: formData.fullName.trim(),
@@ -248,8 +241,7 @@ function Register() {
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-5xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col lg:flex-row">
-        {/* Left Branding Panel */}
-        <div className="lg:w-[38%] relative bg-gradient-to-br from-[#1f1c52] via-[#2b2a82] to-[#3f38b8] text-white p-8 lg:p-10 flex flex-col justify-between overflow-hidden">
+        <div className="lg:w-[38%] relative bg-linear-to-br from-[#1f1c52] via-[#2b2a82] to-[#3f38b8] text-white p-8 lg:p-10 flex flex-col justify-between overflow-hidden">
           <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-indigo-400/20 blur-2xl" />
 
           <div className="relative z-10">
@@ -369,7 +361,6 @@ function Register() {
           </p>
         </div>
 
-        {/* Right Form Panel */}
         <div className="lg:w-[62%] p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
           <div className="mb-5">
             <h2 className="text-2xl font-bold text-slate-900">Register</h2>
@@ -389,7 +380,6 @@ function Register() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
-            {/* Role Dropdown */}
             <select
               name="role"
               value={formData.role}
@@ -500,7 +490,6 @@ function Register() {
               />
             </div>
 
-            {/* Email + Verify Button */}
             <div className="flex gap-2">
               <input
                 type="email"
@@ -531,7 +520,6 @@ function Register() {
               </button>
             </div>
 
-            {/* OTP Input Box */}
             {(otpStatus === "sent" || otpStatus === "verifying") && (
               <div className="flex gap-2 p-2.5 bg-indigo-50/70 border border-indigo-100 rounded-lg">
                 <input
@@ -683,7 +671,7 @@ function Register() {
 
             <button
               type="submit"
-              className="w-full bg-gradient-to-r from-[#3f38b8] to-[#5246d8] hover:from-[#342da1] hover:to-[#4539c4] text-white font-semibold py-2.5 rounded-lg text-sm shadow-sm transition"
+              className="w-full bg-linear-to-r from-[#3f38b8] to-[#5246d8] hover:from-[#342da1] hover:to-[#4539c4] text-white font-semibold py-2.5 rounded-lg text-sm shadow-sm transition"
             >
               Register
             </button>
