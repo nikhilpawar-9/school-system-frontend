@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../../context/AuthContext";
 
 export default function AccountSettings() {
   const [activeTab, setActiveTab] = useState("profile");
@@ -7,14 +7,14 @@ export default function AccountSettings() {
 
   const { user, getUserById } = useAuth();
 
-  const [fullName, setFullName] = useState("Aarav Sharma");
-  const [username, setUsername] = useState("aarav_10a");
-  const [email, setEmail] = useState("aarav.sharma@example.com");
-  const [mobile, setMobile] = useState("9876543210");
-  const [gender, setGender] = useState("Male");
-  const [dob, setDob] = useState("2010-08-14");
-  const [address, setAddress] = useState("Sector 14, Nigdi, Pimpri-Chinchwad, Maharashtra");
-  const [bio, setBio] = useState("Class 10A student interested in Mathematics, Robotics, and Cricket.");
+  const [fullName, setFullName] = useState(user?.fullname || user?.fullName || "Payal Yelure");
+  const [username, setUsername] = useState(user?.username || "");
+  const [email, setEmail] = useState(user?.email || "");
+  const [mobile, setMobile] = useState(user?.mobileNo || user?.mobile || "");
+  const [gender, setGender] = useState(user?.gender || "Female");
+  const [dob, setDob] = useState(user?.birthDate || user?.dob || "");
+  const [address, setAddress] = useState(user?.address || "");
+  const [bio, setBio] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -43,6 +43,23 @@ export default function AccountSettings() {
         console.error("Failed to fetch user details:", err.message);
       });
   }, [user, getUserById]);
+
+  const getInitials = (name, userEmail) => {
+    if (name && name.trim().length > 0) {
+      const parts = name.trim().split(/\s+/);
+      if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+      return parts[0].slice(0, 2).toUpperCase();
+    }
+    if (userEmail && userEmail.length >= 2) {
+      return userEmail.slice(0, 2).toUpperCase();
+    }
+    return "U";
+  };
+
+  const initials = getInitials(fullName, email || user?.email);
+  const userRole = user?.role || "STUDENT";
 
   function showSuccessMessage(text) {
     setMessage(text);
@@ -73,395 +90,419 @@ export default function AccountSettings() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f6fb] font-sans text-gray-900">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 font-sans text-gray-900">
+      {/* Modern Cover + Overlapping Avatar Profile Card */}
+      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden mb-6">
+        {/* Gradient Cover Banner */}
+        <div className="h-28 sm:h-32 bg-linear-to-r from-[#191d52] via-[#2e2a7d] to-[#4338ca] relative" />
 
-      //Top navigation bar
-      <header className="bg-[#191d52] text-white shadow-sm sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-
-
-          
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center">
-              <svg className="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-              </svg>
+        {/* Profile Info Row */}
+        <div className="px-6 pb-6">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12 sm:-mt-10 relative z-10">
+            {/* Overlapping User Initials Avatar */}
+            <div className="w-24 h-24 rounded-full bg-linear-to-br from-[#4338ca] to-[#6366f1] text-white flex items-center justify-center text-2xl font-bold ring-4 ring-white shadow-md shrink-0">
+              {initials}
             </div>
-            <div>
-              <p className="font-bold text-sm leading-tight">Master School System</p>
-              <p className="text-[11px] text-indigo-200">Classes 5th – 12th Portal</p>
-            </div>
-          </div>
 
-         
-          <div className="flex items-center gap-4">
-            <a href="/dashboard" className="text-xs font-medium text-indigo-200 hover:text-white transition hidden sm:inline">
-              ← Back to Dashboard
-            </a>
-            <div className="flex items-center gap-2.5 pl-4 border-l border-white/15">
-              <div className="w-8 h-8 rounded-full bg-[#4338ca] flex items-center justify-center text-xs font-bold">
-                AS
+            <div className="sm:pb-1 flex-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-2xl font-bold text-gray-900">
+                  {fullName || "User Profile"}
+                </h1>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-[#4338ca] border border-indigo-100 uppercase tracking-wide">
+                  {userRole}
+                </span>
               </div>
-              <div className="hidden sm:block text-left">
-                <p className="text-xs font-semibold leading-tight">{fullName}</p>
-                <p className="text-[11px] text-indigo-200">Student</p>
-              </div>
+              <p className="text-sm text-gray-500 mt-0.5">
+                {email || user?.email}
+                {username ? ` • @${username}` : ""}
+              </p>
             </div>
           </div>
         </div>
-      </header>
+      </div>
 
-     //Main content 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Account Settings</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Manage your student profile, security, and notification preferences.
-          </p>
+      {/* Success Banner */}
+      {message && (
+        <div className="mb-6 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium flex items-center justify-between shadow-sm">
+          <span>{message}</span>
+          <button
+            type="button"
+            onClick={() => setMessage("")}
+            className="text-emerald-600 hover:text-emerald-800 text-xs font-bold cursor-pointer"
+          >
+            ✕
+          </button>
         </div>
+      )}
 
-        {message && (
-          <div className="mb-6 px-4 py-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium flex items-center justify-between">
-            <span>{message}</span>
-            <button onClick={() => setMessage("")} className="text-emerald-600 hover:text-emerald-800 text-xs font-bold">
-              ✕
-            </button>
-          </div>
+      {/* Pill-Style Navigation Tabs */}
+      <div className="inline-flex flex-wrap gap-1.5 bg-gray-100 p-1.5 rounded-xl mb-6">
+        <button
+          type="button"
+          onClick={() => setActiveTab("profile")}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+            activeTab === "profile"
+              ? "bg-white text-[#4338ca] shadow-sm font-semibold"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          General Profile
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("security")}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+            activeTab === "security"
+              ? "bg-white text-[#4338ca] shadow-sm font-semibold"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          Password & Security
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("notifications")}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+            activeTab === "notifications"
+              ? "bg-white text-[#4338ca] shadow-sm font-semibold"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          Notifications
+        </button>
+      </div>
+
+      {/* Main Content Card */}
+      <section className="space-y-6">
+        {/* TAB 1: GENERAL PROFILE */}
+        {activeTab === "profile" && (
+          <form
+            onSubmit={saveProfile}
+            className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden"
+          >
+            <div className="px-6 py-5 border-b border-gray-100">
+              <h2 className="text-base font-bold text-gray-900">Personal Information</h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Keep your contact and personal details up to date.
+              </p>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter full name"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Username
+                  </label>
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Enter username"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter email address"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Mobile Number
+                  </label>
+                  <div className="flex rounded-lg border border-gray-200 bg-gray-50/50 overflow-hidden focus-within:bg-white focus-within:ring-2 focus-within:ring-[#4338ca] transition">
+                    <span className="px-3 py-2.5 bg-gray-100 text-sm text-gray-600 border-r border-gray-200">
+                      +91
+                    </span>
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      placeholder="10-digit mobile number"
+                      className="w-full px-3 py-2.5 text-sm bg-transparent focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Gender
+                  </label>
+                  <select
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                  >
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Date of Birth
+                  </label>
+                  <input
+                    type="date"
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Residential Address
+                </label>
+                <input
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Enter residential address"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Short Bio / Interests
+                </label>
+                <textarea
+                  rows={3}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Write a short bio or your interests..."
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                />
+              </div>
+            </div>
+
+            <div className="px-6 py-4 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                className="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-200/70 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-lg text-sm font-semibold bg-[#4338ca] hover:bg-[#3730a3] text-white shadow-sm transition cursor-pointer"
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        {/* TAB 2: PASSWORD & SECURITY */}
+        {activeTab === "security" && (
+          <form
+            onSubmit={savePassword}
+            className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden"
+          >
+            <div className="px-6 py-5 border-b border-gray-100">
+              <h2 className="text-base font-bold text-gray-900">Password & Security</h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Keep your portal account secure by using a strong password.
+              </p>
+            </div>
 
-          
-          <aside className="md:col-span-3 bg-white rounded-xl border border-gray-200/80 shadow-sm p-2">
-            <nav className="space-y-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab("profile")}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition cursor-pointer ${
-                  activeTab === "profile" ? "bg-indigo-50 text-[#4338ca] font-semibold" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-                <span>General Profile</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("security")}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition cursor-pointer ${
-                  activeTab === "security" ? "bg-indigo-50 text-[#4338ca] font-semibold" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                <span>Password & Security</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("notifications")}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition cursor-pointer ${
-                  activeTab === "notifications" ? "bg-indigo-50 text-[#4338ca] font-semibold" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-                <span>Notifications</span>
-              </button>
-            </nav>
-          </aside>
-
-          
-          <section className="md:col-span-9 space-y-6">
-
-            
-            {activeTab === "profile" && (
-              <form onSubmit={saveProfile} className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
-                <div className="px-6 py-5 border-b border-gray-100">
-                  <h2 className="text-lg font-bold text-gray-900">General Profile</h2>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Update your profile picture and personal contact details.
-                  </p>
-                </div>
-
-                <div className="p-6 space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-gray-100">
-                    <div className="w-16 h-16 rounded-full bg-linear-to-br from-[#191d52] to-[#343bc2] text-white flex items-center justify-center text-xl font-bold shrink-0">
-                      AS
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => showSuccessMessage("Photo upload dialog opened (demo).")}
-                          className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#4338ca] hover:bg-[#3730a3] text-white transition cursor-pointer"
-                        >
-                          Upload Photo
-                        </button>
-                        <button
-                          type="button"
-                          className="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50 transition cursor-pointer"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                      <p className="text-xs text-gray-400 mt-2">JPG, PNG or GIF. Max size 2MB.</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Full Name</label>
-                      <input
-                        type="text"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Username</label>
-                      <input
-                        type="text"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Email Address</label>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Mobile Number</label>
-                      <div className="flex rounded-lg border border-gray-200 overflow-hidden focus-within:ring-2 focus-within:ring-[#4338ca]">
-                        <span className="px-3 py-2.5 bg-gray-50 text-sm text-gray-500 border-r border-gray-200">+91</span>
-                        <input
-                          type="tel"
-                          maxLength={10}
-                          value={mobile}
-                          onChange={(e) => setMobile(e.target.value)}
-                          className="w-full px-3 py-2.5 text-sm focus:outline-none"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Gender</label>
-                      <select
-                        value={gender}
-                        onChange={(e) => setGender(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                      >
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Date of Birth</label>
-                      <input
-                        type="date"
-                        value={dob}
-                        onChange={(e) => setDob(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Residential Address</label>
-                    <input
-                      type="text"
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Short Bio / Interests</label>
-                    <textarea
-                      rows={3}
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                    />
-                  </div>
-                </div>
-
-                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    className="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-200/70 transition cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-lg text-sm font-semibold bg-[#4338ca] hover:bg-[#3730a3] text-white shadow-sm transition cursor-pointer"
-                  >
-                    Save Changes
-                  </button>
-                </div>
-              </form>
-            )}
-
-            
-            {activeTab === "security" && (
-              <form onSubmit={savePassword} className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
-                <div className="px-6 py-5 border-b border-gray-100">
-                  <h2 className="text-lg font-bold text-gray-900">Password & Security</h2>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Keep your portal account secure by using a strong password.
-                  </p>
-                </div>
-
-                <div className="p-6 space-y-5 max-w-lg">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Current Password</label>
-                    <input
-                      type="password"
-                      required
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      placeholder="Enter current password"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">New Password</label>
-                    <input
-                      type="password"
-                      required
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Minimum 6 characters"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Confirm New Password</label>
-                    <input
-                      type="password"
-                      required
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Re-enter new password"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4338ca]"
-                    />
-                  </div>
-                </div>
-
-                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end">
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-lg text-sm font-semibold bg-[#4338ca] hover:bg-[#3730a3] text-white shadow-sm transition cursor-pointer"
-                  >
-                    Update Password
-                  </button>
-                </div>
-              </form>
-            )}
-
-            
-            {activeTab === "notifications" && (
-              <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
-                <div className="px-6 py-5 border-b border-gray-100">
-                  <h2 className="text-lg font-bold text-gray-900">Notifications</h2>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Choose which school updates and alerts you want to receive.
-                  </p>
-                </div>
-
-                <div className="divide-y divide-gray-100">
-                  <div className="px-6 py-4 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900">School Announcements</p>
-                      <p className="text-xs text-gray-500 mt-0.5">Receive circular notices, holiday updates, and event alerts via email.</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setEmailAnnouncements(!emailAnnouncements)}
-                      className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-                        emailAnnouncements ? "bg-[#4338ca]" : "bg-gray-300"
-                      }`}
-                    >
-                      <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${emailAnnouncements ? "translate-x-5" : "translate-x-0"}`} />
-                    </button>
-                  </div>
-
-                  <div className="px-6 py-4 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900">Attendance Alerts</p>
-                      <p className="text-xs text-gray-500 mt-0.5">Get instant SMS alerts if marked absent during morning roll call.</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSmsAttendance(!smsAttendance)}
-                      className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-                        smsAttendance ? "bg-[#4338ca]" : "bg-gray-300"
-                      }`}
-                    >
-                      <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${smsAttendance ? "translate-x-5" : "translate-x-0"}`} />
-                    </button>
-                  </div>
-
-                  <div className="px-6 py-4 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900">Exam & Result Updates</p>
-                      <p className="text-xs text-gray-500 mt-0.5">Notifications when timetables or report cards are published.</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setExamSchedules(!examSchedules)}
-                      className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-                        examSchedules ? "bg-[#4338ca]" : "bg-gray-300"
-                      }`}
-                    >
-                      <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${examSchedules ? "translate-x-5" : "translate-x-0"}`} />
-                    </button>
-                  </div>
-
-                  <div className="px-6 py-4 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900">Fee Payment Reminders</p>
-                      <p className="text-xs text-gray-500 mt-0.5">Friendly reminders before upcoming tuition fee due dates.</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setFeeReminders(!feeReminders)}
-                      className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-                        feeReminders ? "bg-[#4338ca]" : "bg-gray-300"
-                      }`}
-                    >
-                      <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${feeReminders ? "translate-x-5" : "translate-x-0"}`} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => showSuccessMessage("Notification preferences saved.")}
-                    className="px-5 py-2 rounded-lg text-sm font-semibold bg-[#4338ca] hover:bg-[#3730a3] text-white shadow-sm transition cursor-pointer"
-                  >
-                    Save Preferences
-                  </button>
-                </div>
+            <div className="p-6 space-y-5 max-w-lg">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Current Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                />
               </div>
-            )}
-          </section>
-        </div>
-      </main>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  New Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Confirm New Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter new password"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
+                />
+              </div>
+            </div>
+
+            <div className="px-6 py-4 bg-gray-50/80 border-t border-gray-100 flex justify-end">
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-lg text-sm font-semibold bg-[#4338ca] hover:bg-[#3730a3] text-white shadow-sm transition cursor-pointer"
+              >
+                Update Password
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* TAB 3: NOTIFICATIONS */}
+        {activeTab === "notifications" && (
+          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
+            <div className="px-6 py-5 border-b border-gray-100">
+              <h2 className="text-base font-bold text-gray-900">Notifications</h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Choose which school updates and alerts you want to receive.
+              </p>
+            </div>
+
+            <div className="divide-y divide-gray-100">
+              <div className="px-6 py-4 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">
+                    School Announcements
+                  </p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Receive circular notices, holiday updates, and event alerts via email.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEmailAnnouncements(!emailAnnouncements)}
+                  className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
+                    emailAnnouncements ? "bg-[#4338ca]" : "bg-gray-300"
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      emailAnnouncements ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="px-6 py-4 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">
+                    Attendance Alerts
+                  </p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Get instant SMS alerts if marked absent during morning roll call.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSmsAttendance(!smsAttendance)}
+                  className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
+                    smsAttendance ? "bg-[#4338ca]" : "bg-gray-300"
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      smsAttendance ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="px-6 py-4 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">
+                    Exam & Result Updates
+                  </p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Notifications when timetables or report cards are published.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExamSchedules(!examSchedules)}
+                  className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
+                    examSchedules ? "bg-[#4338ca]" : "bg-gray-300"
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      examSchedules ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="px-6 py-4 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">
+                    Fee Payment Reminders
+                  </p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Friendly reminders before upcoming tuition fee due dates.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFeeReminders(!feeReminders)}
+                  className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
+                    feeReminders ? "bg-[#4338ca]" : "bg-gray-300"
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      feeReminders ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 bg-gray-50/80 border-t border-gray-100 flex justify-end">
+              <button
+                type="button"
+                onClick={() => showSuccessMessage("Notification preferences saved.")}
+                className="px-5 py-2 rounded-lg text-sm font-semibold bg-[#4338ca] hover:bg-[#3730a3] text-white shadow-sm transition cursor-pointer"
+              >
+                Save Preferences
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
