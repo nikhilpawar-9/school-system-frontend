@@ -1,24 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext"; 
+import { useAuth } from "../context/AuthContext";
 
 export default function AccountSettings() {
-  // =========================================================================
-  // 1. SIMPLE VARIABLES (STATE)
-  // =========================================================================
-
-  // Which tab is open right now? ("profile", "academic", "security", or "notifications")
   const [activeTab, setActiveTab] = useState("profile");
-
-  // Green success message shown at the top after saving
   const [message, setMessage] = useState("");
 
+  const { user, getUserById } = useAuth();
 
-
-  const { user, fetchUserById } = useAuth();
-
-
-
-  // Student Profile fields (one simple variable for each input)
   const [fullName, setFullName] = useState("Aarav Sharma");
   const [username, setUsername] = useState("aarav_10a");
   const [email, setEmail] = useState("aarav.sharma@example.com");
@@ -28,25 +16,20 @@ export default function AccountSettings() {
   const [address, setAddress] = useState("Sector 14, Nigdi, Pimpri-Chinchwad, Maharashtra");
   const [bio, setBio] = useState("Class 10A student interested in Mathematics, Robotics, and Cricket.");
 
-  // Password fields
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  // Notification toggle switches (true = ON, false = OFF)
   const [emailAnnouncements, setEmailAnnouncements] = useState(true);
   const [smsAttendance, setSmsAttendance] = useState(true);
   const [examSchedules, setExamSchedules] = useState(true);
   const [feeReminders, setFeeReminders] = useState(true);
 
-// =========================================================================
-  // 2. LOAD LOGGED-IN USER DATA BY ID
-  // =========================================================================
   useEffect(() => {
     const userId = user?.id || user?._id || user?.userId;
     if (!userId) return;
 
-    fetchUserById(userId)
+    getUserById(userId)
       .then((data) => {
         if (data.fullname || data.fullName) setFullName(data.fullname || data.fullName);
         if (data.username) setUsername(data.username);
@@ -59,14 +42,8 @@ export default function AccountSettings() {
       .catch((err) => {
         console.error("Failed to fetch user details:", err.message);
       });
-  }, [user]);
+  }, [user, getUserById]);
 
-
-  // =========================================================================
-  // 2. SIMPLE FUNCTIONS
-  // =========================================================================
-
-  // Show green success message for 3 seconds
   function showSuccessMessage(text) {
     setMessage(text);
     setTimeout(() => {
@@ -74,13 +51,11 @@ export default function AccountSettings() {
     }, 3000);
   }
 
-  // When user clicks "Save Changes" on General Profile
   function saveProfile(e) {
-    e.preventDefault(); // stop page reload
+    e.preventDefault();
     showSuccessMessage("Profile details updated successfully.");
   }
 
-  // When user clicks "Update Password" on Password & Security
   function savePassword(e) {
     e.preventDefault();
     if (newPassword.length < 6) {
@@ -97,16 +72,15 @@ export default function AccountSettings() {
     showSuccessMessage("Password updated successfully.");
   }
 
-  // =========================================================================
-  // 3. PAGE DESIGN (JSX)
-  // =========================================================================
   return (
     <div className="min-h-screen bg-[#f4f6fb] font-sans text-gray-900">
 
-      {/* ---------- TOP NAVIGATION BAR ---------- */}
+      //Top navigation bar
       <header className="bg-[#191d52] text-white shadow-sm sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          {/* Left: Logo & School Name */}
+
+
+          
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center">
               <svg className="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -119,7 +93,7 @@ export default function AccountSettings() {
             </div>
           </div>
 
-          {/* Right: Back link & Mini Avatar */}
+         
           <div className="flex items-center gap-4">
             <a href="/dashboard" className="text-xs font-medium text-indigo-200 hover:text-white transition hidden sm:inline">
               ← Back to Dashboard
@@ -137,17 +111,15 @@ export default function AccountSettings() {
         </div>
       </header>
 
-      {/* ---------- MAIN CONTENT ---------- */}
+     //Main content 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        {/* Page Heading */}
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Account Settings</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Manage your student profile, academic details, security, and notification preferences.
+            Manage your student profile, security, and notification preferences.
           </p>
         </div>
 
-        {/* Green Success Banner (only shows when message is not empty) */}
         {message && (
           <div className="mb-6 px-4 py-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium flex items-center justify-between">
             <span>{message}</span>
@@ -157,13 +129,11 @@ export default function AccountSettings() {
           </div>
         )}
 
-        {/* Two-Column Layout: Left Sidebar + Right Card */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
 
-          {/* ---------- LEFT SIDEBAR BUTTONS ---------- */}
+          
           <aside className="md:col-span-3 bg-white rounded-xl border border-gray-200/80 shadow-sm p-2">
             <nav className="space-y-1">
-              {/* Button 1: General Profile */}
               <button
                 type="button"
                 onClick={() => setActiveTab("profile")}
@@ -177,21 +147,6 @@ export default function AccountSettings() {
                 <span>General Profile</span>
               </button>
 
-              {/* Button 2: Academic Details */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("academic")}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition cursor-pointer ${
-                  activeTab === "academic" ? "bg-indigo-50 text-[#4338ca] font-semibold" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                </svg>
-                <span>Academic Details</span>
-              </button>
-
-              {/* Button 3: Password & Security */}
               <button
                 type="button"
                 onClick={() => setActiveTab("security")}
@@ -205,7 +160,6 @@ export default function AccountSettings() {
                 <span>Password & Security</span>
               </button>
 
-              {/* Button 4: Notifications */}
               <button
                 type="button"
                 onClick={() => setActiveTab("notifications")}
@@ -221,12 +175,10 @@ export default function AccountSettings() {
             </nav>
           </aside>
 
-          {/* ---------- RIGHT SIDE CARDS ---------- */}
+          
           <section className="md:col-span-9 space-y-6">
 
-            {/* ==============================================================
-                TAB 1: GENERAL PROFILE
-            ============================================================== */}
+            
             {activeTab === "profile" && (
               <form onSubmit={saveProfile} className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
                 <div className="px-6 py-5 border-b border-gray-100">
@@ -237,9 +189,9 @@ export default function AccountSettings() {
                 </div>
 
                 <div className="p-6 space-y-6">
-                  {/* Avatar & Photo Buttons */}
                   <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-gray-100">
-                  <div className="w-16 h-16 rounded-full bg-linear-to-br from-[#191d52] to-[#343bc2] text-white flex items-center justify-center text-xl font-bold shrink-0">                      AS
+                    <div className="w-16 h-16 rounded-full bg-linear-to-br from-[#191d52] to-[#343bc2] text-white flex items-center justify-center text-xl font-bold shrink-0">
+                      AS
                     </div>
                     <div>
                       <div className="flex items-center gap-3">
@@ -261,7 +213,6 @@ export default function AccountSettings() {
                     </div>
                   </div>
 
-                  {/* Form Inputs */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="block text-xs font-semibold text-gray-700 mb-1.5">Full Name</label>
@@ -364,59 +315,7 @@ export default function AccountSettings() {
               </form>
             )}
 
-            {/* ==============================================================
-                TAB 2: ACADEMIC DETAILS
-            ============================================================== */}
-            {activeTab === "academic" && (
-              <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
-                <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
-                  <div>
-                    <h2 className="text-lg font-bold text-gray-900">Academic Details</h2>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      Official enrollment information maintained by the school administration.
-                    </p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Active
-                  </span>
-                </div>
-
-                <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-lg bg-[#f4f6fb] border border-gray-200/60">
-                    <p className="text-xs text-gray-500 mb-1">Admission ID</p>
-                    <p className="text-sm font-bold text-gray-900">MSS-2026-0412</p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-[#f4f6fb] border border-gray-200/60">
-                    <p className="text-xs text-gray-500 mb-1">Academic Year</p>
-                    <p className="text-sm font-bold text-gray-900">2026 – 2027</p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-[#f4f6fb] border border-gray-200/60">
-                    <p className="text-xs text-gray-500 mb-1">Class & Section</p>
-                    <p className="text-sm font-bold text-gray-900">10th Standard — Section A</p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-[#f4f6fb] border border-gray-200/60">
-                    <p className="text-xs text-gray-500 mb-1">Roll Number</p>
-                    <p className="text-sm font-bold text-gray-900">10A-04</p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-[#f4f6fb] border border-gray-200/60">
-                    <p className="text-xs text-gray-500 mb-1">Class Teacher</p>
-                    <p className="text-sm font-bold text-gray-900">Mrs. Deshmukh</p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-[#f4f6fb] border border-gray-200/60">
-                    <p className="text-xs text-gray-500 mb-1">Guardian Contact</p>
-                    <p className="text-sm font-bold text-gray-900">+91 9823011223</p>
-                  </div>
-                </div>
-
-                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
-                  To request a correction to your academic records, please contact your class teacher or school office.
-                </div>
-              </div>
-            )}
-
-            {/* ==============================================================
-                TAB 3: PASSWORD & SECURITY
-            ============================================================== */}
+            
             {activeTab === "security" && (
               <form onSubmit={savePassword} className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
                 <div className="px-6 py-5 border-b border-gray-100">
@@ -473,9 +372,7 @@ export default function AccountSettings() {
               </form>
             )}
 
-            {/* ==============================================================
-                TAB 4: NOTIFICATIONS
-            ============================================================== */}
+            
             {activeTab === "notifications" && (
               <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
                 <div className="px-6 py-5 border-b border-gray-100">
@@ -486,7 +383,6 @@ export default function AccountSettings() {
                 </div>
 
                 <div className="divide-y divide-gray-100">
-                  {/* Switch 1 */}
                   <div className="px-6 py-4 flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-semibold text-gray-900">School Announcements</p>
@@ -503,7 +399,6 @@ export default function AccountSettings() {
                     </button>
                   </div>
 
-                  {/* Switch 2 */}
                   <div className="px-6 py-4 flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-semibold text-gray-900">Attendance Alerts</p>
@@ -520,7 +415,6 @@ export default function AccountSettings() {
                     </button>
                   </div>
 
-                  {/* Switch 3 */}
                   <div className="px-6 py-4 flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-semibold text-gray-900">Exam & Result Updates</p>
@@ -537,7 +431,6 @@ export default function AccountSettings() {
                     </button>
                   </div>
 
-                  {/* Switch 4 */}
                   <div className="px-6 py-4 flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-semibold text-gray-900">Fee Payment Reminders</p>
@@ -566,26 +459,9 @@ export default function AccountSettings() {
                 </div>
               </div>
             )}
-
           </section>
         </div>
       </main>
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

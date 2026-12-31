@@ -21,24 +21,24 @@ function AdmissionForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // 2. One simple function to update any field using its "name"
+ 
   function handleChange(e) {
     const fieldName = e.target.name;
     const fieldValue = e.target.value;
 
     setFormData({
-      ...formData,            // keep the other fields the same
-      [fieldName]: fieldValue // update only the field the user typed in
+      ...formData,            
+      [fieldName]: fieldValue 
     });
   }
 
-  // 3. Send the object directly to the backend
+  
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setSuccess("");
 
-    // Simple validation
+    
     if (
       !formData.fullName ||
       !formData.dob ||
@@ -59,7 +59,7 @@ function AdmissionForm() {
     }
 
     try {
-      // Replace the URL with the exact endpoint from Srushti's Swagger UI
+      
       const response = await fetch("http://localhost:8080/api/admissions", {
         method: "POST",
         headers: {
@@ -73,15 +73,15 @@ function AdmissionForm() {
       }
 
       setSuccess("Admission form submitted successfully!");
-      setFormData(initialData); // resets all fields back to empty
+      setFormData(initialData); 
     } catch (err) {
       setError("Could not connect to server. Please try again later.");
     }
 
     setSuccess("Admission form submitted successfully!");
-    handleReset(); // Reset the form after successful submission
+    handleReset(); 
     setTimeout(() => {
-      navigate("/student/fee"); // Redirect to student fee page after submission
+      navigate("/student/fee"); 
     }, 2000);
 
   }
