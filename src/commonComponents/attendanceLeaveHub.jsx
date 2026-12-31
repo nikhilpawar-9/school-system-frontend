@@ -21,11 +21,13 @@ export default function AttendanceLeaveHub({
   leaveTargetText = "approval",
   onSessionChange,
 }) {
-  const { user } = useAuth();
+  const { user, clockIn, clockOut } = useAuth();
   const dispatch = useDispatch();
   const storageKey = `${roleKey.toLowerCase()}_attendance`;
 
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [apiLoading, setApiLoading] = useState(false);
+  const [apiError, setApiError] = useState("");
 
   const [status, setStatus] = useState(() => {
     try {
@@ -52,7 +54,7 @@ export default function AttendanceLeaveHub({
     }
   });
 
-  // Leave modal 
+  // Leave modal
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [leaveForm, setLeaveForm] = useState({
     fromDate: "",
@@ -74,31 +76,49 @@ export default function AttendanceLeaveHub({
     }
   }, [status, clockInTime, clockOutTime, onSessionChange]);
 
-  const handleClockIn = () => {
-    const now = new Date().toISOString();
-    setStatus("clocked_in");
-    setClockInTime(now);
-    setClockOutTime(null);
+  const handleClockIn = async () => {
+    setApiError("");
+    setApiLoading(true);
+    try {
+      await clockIn(roleKey);
+      const now = new Date().toISOString();
+      setStatus("clocked_in");
+      setClockInTime(now);
+      setClockOutTime(null);
 
-    localStorage.setItem(
-      storageKey,
-      JSON.stringify({ status: "clocked_in", clockInTime: now, clockOutTime: null })
-    );
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ status: "clocked_in", clockInTime: now, clockOutTime: null })
+      );
+    } catch (err) {
+      setApiError(err.message || "Clock-in failed.");
+    } finally {
+      setApiLoading(false);
+    }
   };
 
-  const handleClockOut = () => {
-    const now = new Date().toISOString();
-    setStatus("clocked_out");
-    setClockOutTime(now);
+  const handleClockOut = async () => {
+    setApiError("");
+    setApiLoading(true);
+    try {
+      await clockOut(roleKey);
+      const now = new Date().toISOString();
+      setStatus("clocked_out");
+      setClockOutTime(now);
 
-    localStorage.setItem(
-      storageKey,
-      JSON.stringify({ status: "clocked_out", clockInTime, clockOutTime: now })
-    );
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ status: "clocked_out", clockInTime, clockOutTime: now })
+      );
+    } catch (err) {
+      setApiError(err.message || "Clock-out failed.");
+    } finally {
+      setApiLoading(false);
+    }
   };
 
-  const getWorkedDuration = () =>{
-    if(!clockInTime) return "00h 00m 00s"
+  const getWorkedDuration = () => {
+    if (!clockInTime) return "00h 00m 00s";
     const start = new Date(clockInTime).getTime();
     const end = clockOutTime ? new Date(clockOutTime).getTime() : currentTime.getTime();
     const totalSeconds = Math.max(0, Math.floor((end - start) / 1000));
@@ -107,7 +127,7 @@ export default function AttendanceLeaveHub({
     const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
     const secs = String(totalSeconds % 60).padStart(2, "0");
     return `${hrs}h ${mins}m ${secs}s`;
-  }
+  };
 
   const handleLeaveSubmit = (e) => {
     e.preventDefault();
@@ -199,34 +219,43 @@ export default function AttendanceLeaveHub({
             </div>
           </div>
 
+          {apiError && (
+            <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-400/30 rounded-lg px-3 py-2">
+              {apiError}
+            </p>
+          )}
+
           <div className="space-y-2.5">
             {status === "idle" && (
               <button
                 onClick={handleClockIn}
-                className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                disabled={apiLoading}
+                className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Clock className="w-4 h-4" />
-                Clock In
+                {apiLoading ? "Clocking In..." : "Clock In"}
               </button>
             )}
 
             {status === "clocked_in" && (
               <button
                 onClick={handleClockOut}
-                className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                disabled={apiLoading}
+                className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Clock className="w-4 h-4" />
-                Clock Out
+                {apiLoading ? "Clocking Out..." : "Clock Out"}
               </button>
             )}
 
             {status === "clocked_out" && (
               <button
                 onClick={handleClockIn}
-                className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                disabled={apiLoading}
+                className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Clock className="w-4 h-4" />
-                Clock In Again
+                {apiLoading ? "Clocking In..." : "Clock In Again"}
               </button>
             )}
 

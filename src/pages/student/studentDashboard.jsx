@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
@@ -17,9 +17,10 @@ import LeaveRequestsTable from "../../commonComponents/leaveRequestsTable";
 const normalizeRole = (role = "") => role.toUpperCase().replace("_", "");
 
 export default function StudentDashboard() {
-  const { user } = useAuth();
+  const { user, getAttendanceSummary } = useAuth();
   const leaves = useSelector((state) => state.leaves.requests);
   const [session, setSession] = useState({ status: "idle" });
+  const [presentDays, setPresentDays] = useState(0);
 
   // Sample recent attendance rows (replace with API data later)
   const [attendanceHistory] = useState([
@@ -28,6 +29,13 @@ export default function StudentDashboard() {
     { date: "22 Dec, 2026", clockIn: "—", clockOut: "—", status: "Leave" },
     { date: "21 Dec, 2026", clockIn: "09:28 am", clockOut: "01:15 pm", status: "Half Day" },
   ]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    getAttendanceSummary()
+      .then((data) => setPresentDays(data.presentDays ?? 0))
+      .catch((err) => console.error("Attendance summary error:", err.message));
+  }, [user?.id, session.status]);
 
   const myLeaves = leaves.filter(
     (item) =>
@@ -62,8 +70,10 @@ export default function StudentDashboard() {
 
         <div className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-slate-500">Overall Attendance</p>
-            <p className="text-xl font-bold text-slate-800 mt-1">92%</p>
+            <p className="text-xs font-medium text-slate-500">Present Days</p>
+            <p className="text-xl font-bold text-slate-800 mt-1">
+              {presentDays} {presentDays === 1 ? "Day" : "Days"}
+            </p>
           </div>
           <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600">
             <CalendarDays className="w-5 h-5" />
