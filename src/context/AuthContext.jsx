@@ -40,8 +40,13 @@ export function AuthProvider({ children }) {
 
     const userObj =
       data.user ||
-      (data.role ? { email: data.email || email, role: data.role } : null);
-
+      (data.role
+        ? {
+            id: data.id || data._id || data.userId, // <--- ADDED THIS LINE
+            email: data.email || email,
+            role: data.role,
+          }
+        : null);
     if (userObj) {
       localStorage.setItem("school_user", JSON.stringify(userObj));
       setUser(userObj);

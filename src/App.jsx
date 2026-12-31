@@ -12,6 +12,7 @@ import NonTeachingDashboard from "./pages/nonTeaching/nonTeachingDashboard";
 import AdminDashboard from "./pages/admin/adminDashboard";
 import ExamForm from "./pages/student/examForm";
 import PendingApprovals from "./pages/admin/pendingApprovals";
+import AccountSettings from "./pages/commonScreens/account";
 
 function App() {
   return (
@@ -108,6 +109,26 @@ function App() {
             <ProtectedRoute allowedRoles={["ADMIN"]}>
               <DashboardLayout>
                 <AdminDashboard />
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "STUDENT",
+                "TEACHER",
+                "HOD",
+                "NONTEACHING",
+                "NON_TEACHING",
+                "ADMIN",
+              ]}
+            >
+              <DashboardLayout>
+                <AccountSettings />
               </DashboardLayout>
             </ProtectedRoute>
           }

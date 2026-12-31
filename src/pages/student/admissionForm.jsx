@@ -1,18 +1,21 @@
 import { useAuth } from "../../context/AuthContext";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
 function AdmissionForm() {
   const navigate = useNavigate();
-  // 1. One single object for all form fields
+  const { submitAdmission } = useAuth();
+
+  
   const initialData = {
-    fullName: "",
-    dob: "",
+    studentName: "",
+    dateOfBirth: "",
     gender: "",
     standard: "",
+    academicYear: "2026-2027",
     previousSchool: "",
     parentName: "",
-    mobile: "",
+    phoneNumber: "",
     email: "",
     address: "",
   };
@@ -20,32 +23,31 @@ function AdmissionForm() {
   const [formData, setFormData] = useState(initialData);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
- 
   function handleChange(e) {
     const fieldName = e.target.name;
     const fieldValue = e.target.value;
 
     setFormData({
-      ...formData,            
-      [fieldName]: fieldValue 
+      ...formData,
+      [fieldName]: fieldValue,
     });
   }
 
-  
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setSuccess("");
 
-    
     if (
-      !formData.fullName ||
-      !formData.dob ||
+      !formData.studentName ||
+      !formData.dateOfBirth ||
       !formData.gender ||
       !formData.standard ||
+      !formData.academicYear ||
       !formData.parentName ||
-      !formData.mobile ||
+      !formData.phoneNumber ||
       !formData.email ||
       !formData.address
     ) {
@@ -53,37 +55,24 @@ function AdmissionForm() {
       return;
     }
 
-    if (formData.mobile.length !== 10) {
+    if (formData.phoneNumber.length !== 10) {
       setError("Enter a valid 10-digit mobile number.");
       return;
     }
 
     try {
-      
-      const response = await fetch("http://localhost:8080/api/admissions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData), // sends the whole object at once!
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to submit admission form.");
-      }
-
+      setSubmitting(true);
+      await submitAdmission(formData);
       setSuccess("Admission form submitted successfully!");
-      setFormData(initialData); 
+      setFormData(initialData);
+      setTimeout(() => {
+        navigate("/student/fee");
+      }, 2000);
     } catch (err) {
-      setError("Could not connect to server. Please try again later.");
+      setError(err.message || "Could not connect to server. Please try again later.");
+    } finally {
+      setSubmitting(false);
     }
-
-    setSuccess("Admission form submitted successfully!");
-    handleReset(); 
-    setTimeout(() => {
-      navigate("/student/fee"); 
-    }, 2000);
-
   }
 
   function handleReset() {
@@ -101,9 +90,9 @@ function AdmissionForm() {
             <p className="font-bold text-sm">Master School System</p>
             <p className="text-xs text-indigo-200">Classes 5th - 12th Portal</p>
           </div>
-          <a href="/login" className="text-xs text-indigo-200 hover:text-white">
-            ← Back to Home
-          </a>
+          <Link to="/student-dashboard" className="text-xs text-indigo-200 hover:text-white">
+            ← Back to Dashboard
+          </Link>
         </div>
       </header>
 
@@ -144,9 +133,9 @@ function AdmissionForm() {
                   </label>
                   <input
                     type="text"
-                    name="fullName"
+                    name="studentName"
                     placeholder="Enter full name"
-                    value={formData.fullName}
+                    value={formData.studentName}
                     onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
@@ -158,8 +147,8 @@ function AdmissionForm() {
                   </label>
                   <input
                     type="date"
-                    name="dob"
-                    value={formData.dob}
+                    name="dateOfBirth"
+                    value={formData.dateOfBirth}
                     onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
@@ -193,14 +182,14 @@ function AdmissionForm() {
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white"
                   >
                     <option value="">Select Standard</option>
-                    <option value="5th">5th Standard</option>
-                    <option value="6th">6th Standard</option>
-                    <option value="7th">7th Standard</option>
-                    <option value="8th">8th Standard</option>
-                    <option value="9th">9th Standard</option>
-                    <option value="10th">10th Standard</option>
-                    <option value="11th">11th Standard</option>
-                    <option value="12th">12th Standard</option>
+                    <option value="5">5th Standard</option>
+                    <option value="6">6th Standard</option>
+                    <option value="7">7th Standard</option>
+                    <option value="8">8th Standard</option>
+                    <option value="9">9th Standard</option>
+                    <option value="10">10th Standard</option>
+                    <option value="11">11th Standard</option>
+                    <option value="12">12th Standard</option>
                   </select>
                 </div>
 
@@ -220,7 +209,7 @@ function AdmissionForm() {
               </div>
             </div>
 
-            {/* Parent Details */}
+            {/* Parent / Guardian Details */}
             <div>
               <h2 className="text-base font-bold text-[#191d52] border-b pb-2 mb-4">
                 2. Parent / Guardian Details
@@ -247,10 +236,10 @@ function AdmissionForm() {
                   </label>
                   <input
                     type="tel"
-                    name="mobile"
+                    name="phoneNumber"
                     maxLength={10}
                     placeholder="10-digit mobile number"
-                    value={formData.mobile}
+                    value={formData.phoneNumber}
                     onChange={handleChange}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                   />
@@ -298,9 +287,10 @@ function AdmissionForm() {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-sm font-semibold rounded-lg bg-[#4338ca] text-white hover:bg-[#3730a3]"
+              disabled={submitting}
+              className="px-5 py-2 text-sm font-semibold rounded-lg bg-[#4338ca] text-white hover:bg-[#3730a3] disabled:opacity-60"
             >
-              Submit Application
+              {submitting ? "Submitting..." : "Submit Application"}
             </button>
           </div>
         </form>
@@ -310,30 +300,3 @@ function AdmissionForm() {
 }
 
 export default AdmissionForm;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
