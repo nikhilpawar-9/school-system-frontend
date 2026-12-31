@@ -4,14 +4,12 @@ import { useAuth } from "../../context/AuthContext";
 export default function PendingApprovals() {
   const { getPendingUsers, updateUserStatus, getApprovedUsers } = useAuth();
 
-  // Pending requests state
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  // Approved / Active users state
   const [approvedUsers, setApprovedUsers] = useState([]);
   const [approvedLoading, setApprovedLoading] = useState(true);
   const [approvedError, setApprovedError] = useState("");
@@ -60,7 +58,6 @@ export default function PendingApprovals() {
       );
       setRequests((prev) => prev.filter((u) => u.id !== id));
 
-      // Immediately refresh approved users list after approval
       if (status === "approve") {
         fetchApprovedUsers();
       }
@@ -149,7 +146,7 @@ export default function PendingApprovals() {
         )}
       </div>
 
-      {/* Active / Approved Users */}
+      {/* Approved Users */}
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex items-center justify-between mb-4">
           <div>

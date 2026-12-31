@@ -18,7 +18,7 @@ export default function DashboardLayout({ children }) {
 
   return (
     <div className="min-h-screen flex bg-slate-50">
-      {/* Sidebar */}
+      
       <aside className="w-60 bg-indigo-950 text-white hidden md:flex flex-col">
         <div className="p-5 font-bold text-lg border-b border-white/10">
           Master School
@@ -45,7 +45,6 @@ export default function DashboardLayout({ children }) {
         </nav>
       </aside>
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col">
         <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between">
           <div>

@@ -15,7 +15,7 @@ export default function AdminDashboard() {
   const leaves = useSelector((state) => state.leaves.requests);
   const [session, setSession] = useState({ status: "idle" });
 
-  // HOD, Teacher & Non-Teaching requests for Admin to review
+  // HOD, Teacher & Non-Teaching requests 
   const allStaffRequests = leaves.filter((item) => {
     const role = normalizeRole(item.applicantRole);
     return role === "HOD" || role === "TEACHER" || role === "NONTEACHING";
@@ -108,7 +108,6 @@ export default function AdminDashboard() {
         />
       )}
 
-      {/* Both Pending Requests & Approved Users are inside PendingApprovals */}
       <PendingApprovals />
     </div>
   );
