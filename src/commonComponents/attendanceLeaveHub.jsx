@@ -80,15 +80,19 @@ export default function AttendanceLeaveHub({
     setApiError("");
     setApiLoading(true);
     try {
-      await clockIn(roleKey);
-      const now = new Date().toISOString();
+      const res = await clockIn(roleKey);
+      const serverInTime = res?.clockInTime || new Date().toISOString();
       setStatus("clocked_in");
-      setClockInTime(now);
+      setClockInTime(serverInTime);
       setClockOutTime(null);
 
       localStorage.setItem(
         storageKey,
-        JSON.stringify({ status: "clocked_in", clockInTime: now, clockOutTime: null })
+        JSON.stringify({
+          status: "clocked_in",
+          clockInTime: serverInTime,
+          clockOutTime: null,
+        })
       );
     } catch (err) {
       setApiError(err.message || "Clock-in failed.");
@@ -101,14 +105,20 @@ export default function AttendanceLeaveHub({
     setApiError("");
     setApiLoading(true);
     try {
-      await clockOut(roleKey);
-      const now = new Date().toISOString();
+      const res = await clockOut(roleKey);
+      const serverOutTime = res?.clockOutTime || new Date().toISOString();
+      const serverInTime = res?.clockInTime || clockInTime;
       setStatus("clocked_out");
-      setClockOutTime(now);
+      setClockInTime(serverInTime);
+      setClockOutTime(serverOutTime);
 
       localStorage.setItem(
         storageKey,
-        JSON.stringify({ status: "clocked_out", clockInTime, clockOutTime: now })
+        JSON.stringify({
+          status: "clocked_out",
+          clockInTime: serverInTime,
+          clockOutTime: serverOutTime,
+        })
       );
     } catch (err) {
       setApiError(err.message || "Clock-out failed.");
@@ -211,7 +221,11 @@ export default function AttendanceLeaveHub({
               <span className={`w-2 h-2 rounded-full ${statusBadge.dot}`} />
               <span className={statusBadge.text}>
                 {statusBadge.label}
-                {clockInTime ? ` at ${formatClock(new Date(clockInTime))}` : ""}
+                {status === "clocked_out" && clockOutTime
+                  ? ` at ${formatClock(new Date(clockOutTime))}`
+                  : status === "clocked_in" && clockInTime
+                  ? ` at ${formatClock(new Date(clockInTime))}`
+                  : ""}
               </span>
               {clockInTime && (
                 <span className="text-slate-400">({getWorkedDuration()})</span>

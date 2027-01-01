@@ -16,25 +16,66 @@ import LeaveRequestsTable from "../../commonComponents/leaveRequestsTable";
 
 const normalizeRole = (role = "") => role.toUpperCase().replace("_", "");
 
+const formatDate = (dateStr) => {
+  if (!dateStr) return "—";
+  return new Date(`${dateStr}T00:00:00`).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatTime = (isoStr) => {
+  if (!isoStr) return "—";
+  return new Date(isoStr).toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
+const formatStatus = (status) => {
+  if (!status) return "Not Marked";
+  if (status === "HALF_DAY") return "Half Day";
+  return status.charAt(0) + status.slice(1).toLowerCase();
+};
+
+const getStatusBadgeClass = (status) => {
+  switch (status) {
+    case "PRESENT":
+      return "bg-emerald-100 text-emerald-700";
+    case "LEAVE":
+    case "PENDING":
+      return "bg-amber-100 text-amber-700";
+    case "HALF_DAY":
+      return "bg-sky-100 text-sky-700";
+    case "ABSENT":
+      return "bg-rose-100 text-rose-700";
+    default:
+      return "bg-slate-100 text-slate-600";
+  }
+};
+
 export default function StudentDashboard() {
   const { user, getAttendanceSummary } = useAuth();
   const leaves = useSelector((state) => state.leaves.requests);
   const [session, setSession] = useState({ status: "idle" });
   const [presentDays, setPresentDays] = useState(0);
-
-  // Sample recent attendance rows (replace with API data later)
-  const [attendanceHistory] = useState([
-    { date: "24 Dec, 2026", clockIn: "09:02 am", clockOut: "03:35 pm", status: "Present" },
-    { date: "23 Dec, 2026", clockIn: "09:10 am", clockOut: "03:30 pm", status: "Present" },
-    { date: "22 Dec, 2026", clockIn: "—", clockOut: "—", status: "Leave" },
-    { date: "21 Dec, 2026", clockIn: "09:28 am", clockOut: "01:15 pm", status: "Half Day" },
-  ]);
+  const [todayRecord, setTodayRecord] = useState(null);
+  const [records, setRecords] = useState([]);
+  const [loadingAttendance, setLoadingAttendance] = useState(true);
 
   useEffect(() => {
     if (!user?.id) return;
-    getAttendanceSummary()
-      .then((data) => setPresentDays(data.presentDays ?? 0))
-      .catch((err) => console.error("Attendance summary error:", err.message));
+    setLoadingAttendance(true);
+    getAttendanceSummary("STUDENT")
+      .then((data) => {
+        setPresentDays(data.presentDays ?? 0);
+        setTodayRecord(data.todayRecord ?? null);
+        setRecords(Array.isArray(data.records) ? data.records : []);
+      })
+      .catch((err) => console.error("Attendance summary error:", err.message))
+      .finally(() => setLoadingAttendance(false));
   }, [user?.id, session.status]);
 
   const myLeaves = leaves.filter(
@@ -42,6 +83,12 @@ export default function StudentDashboard() {
       (!item.applicantRole || normalizeRole(item.applicantRole) === "STUDENT") &&
       (!user?.email || item.email === user.email)
   );
+
+  const statusTodayLabel = todayRecord?.status
+    ? formatStatus(todayRecord.status)
+    : session.status === "idle"
+    ? "Absent"
+    : "Pending";
 
   return (
     <div className="space-y-6">
@@ -60,7 +107,7 @@ export default function StudentDashboard() {
           <div>
             <p className="text-xs font-medium text-slate-500">Status Today</p>
             <p className="text-xl font-bold text-slate-800 mt-1">
-              {session.status === "idle" ? "Absent" : "Present"}
+              {statusTodayLabel}
             </p>
           </div>
           <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
@@ -140,7 +187,9 @@ export default function StudentDashboard() {
         <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
             <h3 className="font-semibold text-slate-800">Recent Attendance</h3>
-            <span className="text-xs text-slate-500">Last 4 days</span>
+            <span className="text-xs text-slate-500">
+              {records.length === 1 ? "Last 1 day" : `Last ${records.length} days`}
+            </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
@@ -153,26 +202,42 @@ export default function StudentDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {attendanceHistory.map((row) => (
-                  <tr key={row.date} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3 font-medium text-slate-800">{row.date}</td>
-                    <td className="px-5 py-3 text-slate-600">{row.clockIn}</td>
-                    <td className="px-5 py-3 text-slate-600">{row.clockOut}</td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          row.status === "Present"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : row.status === "Leave"
-                            ? "bg-amber-100 text-amber-700"
-                            : "bg-sky-100 text-sky-700"
-                        }`}
-                      >
-                        {row.status}
-                      </span>
+                {loadingAttendance ? (
+                  <tr>
+                    <td colSpan={4} className="px-5 py-6 text-center text-slate-400">
+                      Loading attendance records...
                     </td>
                   </tr>
-                ))}
+                ) : records.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-5 py-6 text-center text-slate-400">
+                      No attendance records yet.
+                    </td>
+                  </tr>
+                ) : (
+                  records.map((row) => (
+                    <tr key={row.id || row.date} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3 font-medium text-slate-800">
+                        {formatDate(row.date)}
+                      </td>
+                      <td className="px-5 py-3 text-slate-600">
+                        {formatTime(row.clockInTime)}
+                      </td>
+                      <td className="px-5 py-3 text-slate-600">
+                        {formatTime(row.clockOutTime)}
+                      </td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeClass(
+                            row.status
+                          )}`}
+                        >
+                          {formatStatus(row.status)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
