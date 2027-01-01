@@ -117,8 +117,8 @@ export function AuthProvider({ children }) {
   // clock-in
   const clockIn = async (role) => {
     const token = localStorage.getItem("token");
-    const userId = user?.id;
-    if (!userId) throw new Error("User ID not found. Please log in again.");
+    const id = user?.id;
+    if (!id) throw new Error("User ID not found. Please log in again.");
 
     const res = await fetch(`${API_URL}/attendance/clock-in`, {
       method: "POST",
@@ -127,9 +127,8 @@ export function AuthProvider({ children }) {
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: JSON.stringify({
-        userId,
+        id,
         role,
-        clockInTime: new Date().toISOString(),
       }),
     });
 
@@ -141,8 +140,8 @@ export function AuthProvider({ children }) {
   // clock-out
   const clockOut = async (role) => {
     const token = localStorage.getItem("token");
-    const userId = user?.id;
-    if (!userId) throw new Error("User ID not found. Please log in again.");
+    const id = user?.id;
+    if (!id) throw new Error("User ID not found. Please log in again.");
 
     const res = await fetch(`${API_URL}/attendance/clock-out`, {
       method: "POST",
@@ -151,9 +150,8 @@ export function AuthProvider({ children }) {
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: JSON.stringify({
-        userId,
+        id,
         role,
-        clockOutTime: new Date().toISOString(),
       }),
     });
 
@@ -162,25 +160,40 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  // attendance 
-  const getAttendanceSummary = async () => {
-    const token = localStorage.getItem("token");
-    const userId = user?.id;
-    if (!userId) throw new Error("User ID not found. Please log in again.");
+  // attendance
+  const getAttendanceSummary = async (role = user?.role) => {
+  const token = localStorage.getItem("token");
+  const id = user?.id;
+  if (!id || !role) throw new Error("User ID or role not found. Please log in again.");
 
-    const res = await fetch(
-      `${API_URL}/attendance/summary?userId=${encodeURIComponent(userId)}`,
-      {
-        headers: {
-          ...(token && { Authorization: `Bearer ${token}` }),
-        },
-      }
-    );
+  const normalizedRole = role.trim().toUpperCase().replace("ROLE_", "");
+  const endpoint =
+    normalizedRole === "STUDENT"
+      ? `${API_URL}/attendance/student/${encodeURIComponent(id)}`
+      : `${API_URL}/attendance/${encodeURIComponent(normalizedRole)}/${encodeURIComponent(id)}`;
 
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Failed to fetch attendance summary");
-    return data; // { userId, role, presentDays }
-  };
+  const res = await fetch(endpoint, {
+    headers: {
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to fetch attendance summary");
+
+  const records = (Array.isArray(data) ? data : []).sort((a, b) =>
+    (b.date || "").localeCompare(a.date || "")
+  );
+
+  const todayIST = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  });
+  const todayRecord = records.find((r) => r.date === todayIST) || null;
+  const presentDays =
+    records.length > 0 ? records[0].presentDayCount ?? 0 : 0;
+
+  return { records, todayRecord, presentDays };
+};
 
   // pending-users
   const getPendingUsers = async () => {
