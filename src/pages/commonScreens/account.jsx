@@ -7,12 +7,18 @@ export default function AccountSettings() {
 
   const { user, getUserById } = useAuth();
 
-  const [fullName, setFullName] = useState(user?.fullname || user?.fullName || "Payal Yelure");
+  const [fullName, setFullName] = useState(
+    user?.fullname || user?.fullName || user?.name || ""
+  );
   const [username, setUsername] = useState(user?.username || "");
   const [email, setEmail] = useState(user?.email || "");
-  const [mobile, setMobile] = useState(user?.mobileNo || user?.mobile || "");
-  const [gender, setGender] = useState(user?.gender || "Female");
-  const [dob, setDob] = useState(user?.birthDate || user?.dob || "");
+  const [mobile, setMobile] = useState(
+    user?.mobileNo || user?.mobile || user?.phoneNumber || ""
+  );
+  const [gender, setGender] = useState(user?.gender || "");
+  const [dob, setDob] = useState(
+    user?.birthDate || user?.dob || user?.dateOfBirth || ""
+  );
   const [address, setAddress] = useState(user?.address || "");
   const [bio, setBio] = useState("");
 
@@ -26,17 +32,35 @@ export default function AccountSettings() {
   const [feeReminders, setFeeReminders] = useState(true);
 
   useEffect(() => {
+    if (!user) return;
+
+    
+    setFullName(user.fullname || user.fullName || user.name || "");
+    setUsername(user.username || "");
+    setEmail(user.email || "");
+    setMobile(user.mobileNo || user.mobile || user.phoneNumber || "");
+    setGender(user.gender || "");
+    setDob(user.birthDate || user.dob || user.dateOfBirth || "");
+    setAddress(user.address || "");
+
+   
     const userId = user?.id || user?._id || user?.userId;
     if (!userId) return;
 
     getUserById(userId)
       .then((data) => {
-        if (data.fullname || data.fullName) setFullName(data.fullname || data.fullName);
+        if (data.fullname || data.fullName || data.name) {
+          setFullName(data.fullname || data.fullName || data.name);
+        }
         if (data.username) setUsername(data.username);
         if (data.email) setEmail(data.email);
-        if (data.mobileNo || data.mobile) setMobile(data.mobileNo || data.mobile);
+        if (data.mobileNo || data.mobile || data.phoneNumber) {
+          setMobile(data.mobileNo || data.mobile || data.phoneNumber);
+        }
         if (data.gender) setGender(data.gender);
-        if (data.birthDate || data.dob) setDob(data.birthDate || data.dob);
+        if (data.birthDate || data.dob || data.dateOfBirth) {
+          setDob(data.birthDate || data.dob || data.dateOfBirth);
+        }
         if (data.address) setAddress(data.address);
       })
       .catch((err) => {
@@ -58,8 +82,23 @@ export default function AccountSettings() {
     return "U";
   };
 
-  const initials = getInitials(fullName, email || user?.email);
-  const userRole = user?.role || "STUDENT";
+  const getDisplayName = (name, userUsername, userEmail) => {
+    if (name && name.trim().length > 0) return name.trim();
+    if (userUsername && userUsername.trim().length > 0) return userUsername.trim();
+    if (userEmail && userEmail.includes("@")) {
+      const raw = userEmail.split("@")[0].replace(/[0-9]+$/g, "");
+      const cleaned = raw.replace(/[._-]+/g, " ").trim();
+      if (cleaned) {
+        return cleaned.replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+      return userEmail.split("@")[0];
+    }
+    return "Account Holder";
+  };
+
+  const displayName = getDisplayName(fullName, username, email || user?.email);
+  const initials = getInitials(fullName || displayName, email || user?.email);
+  const userRole = (user?.role || "USER").toUpperCase();
 
   function showSuccessMessage(text) {
     setMessage(text);
@@ -93,30 +132,40 @@ export default function AccountSettings() {
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 font-sans text-gray-900">
       {/* Modern Cover + Overlapping Avatar Profile Card */}
       <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden mb-6">
-        {/* Gradient Cover Banner */}
-        <div className="h-28 sm:h-32 bg-linear-to-r from-[#191d52] via-[#2e2a7d] to-[#4338ca] relative" />
+        <div className="h-24 sm:h-28 bg-linear-to-r from-[#191d52] via-[#312e81] to-[#4f46e5] relative overflow-hidden">
+          <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full bg-white/10 blur-2xl" />
+          <div className="absolute -bottom-12 left-1/3 w-52 h-52 rounded-full bg-indigo-400/20 blur-2xl" />
+        </div>
 
-        {/* Profile Info Row */}
         <div className="px-6 pb-6">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12 sm:-mt-10 relative z-10">
-            {/* Overlapping User Initials Avatar */}
-            <div className="w-24 h-24 rounded-full bg-linear-to-br from-[#4338ca] to-[#6366f1] text-white flex items-center justify-center text-2xl font-bold ring-4 ring-white shadow-md shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12 sm:-mt-11 relative z-10">
+            <div className="w-22 h-22 sm:w-24 sm:h-24 rounded-full bg-linear-to-br from-[#4338ca] to-[#6366f1] text-white flex items-center justify-center text-2xl font-bold tracking-wide ring-4 ring-white shadow-lg shrink-0">
               {initials}
             </div>
 
-            <div className="sm:pb-1 flex-1">
+            <div className="sm:pb-1 flex-1 min-w-0">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl font-bold text-gray-900">
-                  {fullName || "User Profile"}
+                <h1 className="text-2xl font-bold tracking-tight text-gray-900 truncate">
+                  {displayName}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-[#4338ca] border border-indigo-100 uppercase tracking-wide">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-[#4338ca] border border-indigo-200/70 uppercase tracking-wider">
                   {userRole}
                 </span>
               </div>
-              <p className="text-sm text-gray-500 mt-0.5">
-                {email || user?.email}
-                {username ? ` • @${username}` : ""}
+              <p className="text-sm text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
+                <span>{email || user?.email}</span>
+                {username && (
+                  <>
+                    <span className="text-gray-300">•</span>
+                    <span className="font-medium text-gray-600">@{username}</span>
+                  </>
+                )}
               </p>
+            </div>
+
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 text-xs font-medium self-end mb-1 shrink-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              Active Account
             </div>
           </div>
         </div>
@@ -184,7 +233,9 @@ export default function AccountSettings() {
             className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden"
           >
             <div className="px-6 py-5 border-b border-gray-100">
-              <h2 className="text-base font-bold text-gray-900">Personal Information</h2>
+              <h2 className="text-base font-bold text-gray-900">
+                Personal Information
+              </h2>
               <p className="text-xs text-gray-500 mt-0.5">
                 Keep your contact and personal details up to date.
               </p>
@@ -255,6 +306,7 @@ export default function AccountSettings() {
                     onChange={(e) => setGender(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4338ca] transition"
                   >
+                    <option value="">Select Gender</option>
                     <option value="Female">Female</option>
                     <option value="Male">Male</option>
                     <option value="Other">Other</option>
@@ -324,7 +376,9 @@ export default function AccountSettings() {
             className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden"
           >
             <div className="px-6 py-5 border-b border-gray-100">
-              <h2 className="text-base font-bold text-gray-900">Password & Security</h2>
+              <h2 className="text-base font-bold text-gray-900">
+                Password & Security
+              </h2>
               <p className="text-xs text-gray-500 mt-0.5">
                 Keep your portal account secure by using a strong password.
               </p>
