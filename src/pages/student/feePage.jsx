@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-const API_URL = import.meta.env.VITE_API_URL;
+import { useSelector } from "react-redux";
+import { RQSubmitFeePaymentAPI } from "../../reactQuery/apis";
 
 function FeePage() {
+  const token = useSelector((state) => state.auth.tokenData);
+
   const [formData, setFormData] = useState({
     studentId: "",
     standard: "",
@@ -17,6 +20,26 @@ function FeePage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const { mutate: submitFeeRequest, isPending } = RQSubmitFeePaymentAPI({
+    onSuccess: (_data, variables) => {
+      const { paidAmount, balance } = variables.formData;
+      setSuccess(`${paidAmount} fee paid successfully pending Balance: ${balance}`);
+      setFormData({
+        studentId: "",
+        standard: "",
+        academicYear: "",
+        tuitionFee: "",
+        gymFee: "",
+        annualFee: "",
+        totalAmount: "",
+        paidAmount: "",
+      });
+    },
+    onError: (err) => {
+      setError(err.message || "Fee payment failed!");
+    },
+  });
+
   function handleChange(e) {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
@@ -24,7 +47,7 @@ function FeePage() {
     setSuccess("");
   }
 
-  async function handleSubmit(e) {
+  function handleSubmit(e) {
     e.preventDefault();
 
     if (
@@ -45,52 +68,25 @@ function FeePage() {
     const paid = Number(formData.paidAmount);
     const balance = total - paid;
 
-    try {
-      const token = localStorage.getItem("token");
-
-      const res = await fetch(`${API_URL}/fees`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token && { Authorization: `Bearer ${token}` }),
-        },
-        body: JSON.stringify({
-          studentId: formData.studentId,
-          standard: Number(formData.standard),
-          academicYear: formData.academicYear,
-          tuitionFee: Number(formData.tuitionFee),
-          gymFee: Number(formData.gymFee),
-          annualFee: Number(formData.annualFee),
-          totalAmount: total,
-          paidAmount: paid,
-          balance: balance,
-        }),
-      });
-
-      if (!res.ok) {
-        throw new Error("Fee payment failed!");
-      }
-
-      setSuccess(`${paid} fee paid successfully pending Balance: ${balance}`);
-      setFormData({
-        studentId: "",
-        standard: "",
-        academicYear: "",
-        tuitionFee: "",
-        gymFee: "",
-        annualFee: "",
-        totalAmount: "",
-        paidAmount: "",
-      });
-    } catch (err) {
-      setError(err.message);
-    }
+    submitFeeRequest({
+      token,
+      formData: {
+        studentId: formData.studentId,
+        standard: Number(formData.standard),
+        academicYear: formData.academicYear,
+        tuitionFee: Number(formData.tuitionFee),
+        gymFee: Number(formData.gymFee),
+        annualFee: Number(formData.annualFee),
+        totalAmount: total,
+        paidAmount: paid,
+        balance: balance,
+      },
+    });
   }
 
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-100 via-blue-50 to-slate-200 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md bg-white/95 backdrop-blur-sm p-6 sm:p-8 rounded-2xl shadow-lg hover:shadow-xl border border-slate-200/80 transition-all duration-300">
-        {/* Header */}
         <div className="text-center mb-6">
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
             Fee Payment
@@ -100,7 +96,6 @@ function FeePage() {
           </p>
         </div>
 
-        {/* Error Alert */}
         {error && (
           <p className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5 rounded-xl mb-4 transition-all duration-200">
             <svg
@@ -120,7 +115,6 @@ function FeePage() {
           </p>
         )}
 
-        {/* Success Alert */}
         {success && (
           <p className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-4 py-2.5 rounded-xl mb-4 transition-all duration-200">
             <svg
@@ -140,7 +134,6 @@ function FeePage() {
           </p>
         )}
 
-        {/* Form (Vertical Layout) */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="group">
             <label className="block text-sm font-medium text-slate-700 mb-1.5 transition-colors">
@@ -256,9 +249,10 @@ function FeePage() {
 
           <button
             type="submit"
-            className="group w-full bg-[#191d52] hover:bg-[#252b70] active:scale-[0.98] text-white font-semibold py-3 rounded-xl text-sm shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer mt-2"
+            disabled={isPending}
+            className="group w-full bg-[#191d52] hover:bg-[#252b70] disabled:opacity-60 active:scale-[0.98] text-white font-semibold py-3 rounded-xl text-sm shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer mt-2"
           >
-            <span>Pay Fee</span>
+            <span>{isPending ? "Processing..." : "Pay Fee"}</span>
             <svg
               className="w-4 h-4 transform group-hover:translate-x-1 transition-transform duration-200"
               fill="none"
@@ -275,7 +269,6 @@ function FeePage() {
           </button>
         </form>
 
-        {/* Footer Link */}
         <p className="text-sm text-center text-slate-600 mt-6">
           Back to{" "}
           <Link
@@ -286,8 +279,8 @@ function FeePage() {
           </Link>
         </p>
       </div>
-      
     </div>
   );
 }
+
 export default FeePage;

@@ -1,83 +1,86 @@
-import { useEffect, useState } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { useState } from "react";
+import { useSelector } from "react-redux";
+import {
+  RQGetPendingUsers,
+  RQGetApprovedUsers,
+  RQUpdateUserStatusAPI,
+} from "../../reactQuery/apis";
 
 export default function PendingApprovals() {
-  const { getPendingUsers, updateUserStatus, getApprovedUsers } = useAuth();
+  const token = useSelector((state) => state.auth.tokenData);
 
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState(null);
-  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [message, setMessage] = useState("");
 
-  const [approvedUsers, setApprovedUsers] = useState([]);
-  const [approvedLoading, setApprovedLoading] = useState(true);
-  const [approvedError, setApprovedError] = useState("");
+  const {
+    data: pendingData,
+    isLoading: loading,
+    error: pendingError,
+    refetch: fetchRequests,
+  } = RQGetPendingUsers(token);
 
-  const fetchRequests = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await getPendingUsers();
-      setRequests(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(err.message || "Could not load registration requests.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const {
+    data: approvedData,
+    isLoading: approvedLoading,
+    error: approvedQueryError,
+    refetch: fetchApprovedUsers,
+  } = RQGetApprovedUsers(token);
 
-  const fetchApprovedUsers = async () => {
-    setApprovedLoading(true);
-    setApprovedError("");
-    try {
-      const data = await getApprovedUsers();
-      setApprovedUsers(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setApprovedError(err.message || "Could not load approved users.");
-    } finally {
-      setApprovedLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchRequests();
-    fetchApprovedUsers();
-  }, []);
-
-  const handleAction = async (id, role, status) => {
-    setActionId(id);
-    setError("");
-    setMessage("");
-    try {
-      await updateUserStatus(id, role, status);
+  const { mutate: updateStatusRequest } = RQUpdateUserStatusAPI({
+    onSuccess: (_data, variables) => {
       setMessage(
-        status === "approve"
+        variables.status === "approve"
           ? "User approved successfully."
           : "User request rejected."
       );
-      setRequests((prev) => prev.filter((u) => u.id !== id));
-
-      if (status === "approve") {
+      fetchRequests();
+      if (variables.status === "approve") {
         fetchApprovedUsers();
       }
-    } catch (err) {
-      setError(err.message || "Failed to update user status.");
-    } finally {
       setActionId(null);
-    }
+    },
+    onError: (err) => {
+      setActionError(err.message || "Failed to update user status.");
+      setActionId(null);
+    },
+  });
+
+  const requests = Array.isArray(pendingData) ? pendingData : [];
+  const approvedUsers = Array.isArray(approvedData)
+    ? approvedData
+    : approvedData?.users || approvedData?.data || [];
+
+  const error =
+    actionError ||
+    (pendingError
+      ? pendingError.message || "Could not load registration requests."
+      : "");
+  const approvedError = approvedQueryError
+    ? approvedQueryError.message || "Could not load approved users."
+    : "";
+
+  const handleAction = (id, role, status) => {
+    setActionId(id);
+    setActionError("");
+    setMessage("");
+    updateStatusRequest({
+      token,
+      userId: id,
+      status,
+      formData: { role, status },
+    });
   };
 
   return (
     <div className="space-y-6">
-      {/* Pending Registration Requests */}
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-slate-800">
             Pending Registration Requests
           </h2>
           <button
-            onClick={fetchRequests}
+            onClick={() => fetchRequests()}
             className="text-sm px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50 cursor-pointer"
           >
             Refresh
@@ -146,7 +149,6 @@ export default function PendingApprovals() {
         )}
       </div>
 
-      {/* Approved Users */}
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -158,7 +160,7 @@ export default function PendingApprovals() {
             </p>
           </div>
           <button
-            onClick={fetchApprovedUsers}
+            onClick={() => fetchApprovedUsers()}
             className="text-sm px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50 cursor-pointer"
           >
             Refresh

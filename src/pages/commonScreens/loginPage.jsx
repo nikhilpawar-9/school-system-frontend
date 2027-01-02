@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+import { useDispatch } from "react-redux";
+import { RQLoginAPI } from "../../reactQuery/apis";
+import { setAuthCredentials } from "../../store/authSlice";
 
 function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const dispatch = useDispatch();
 
   const [formData, setFormData] = useState({
     username: "",
@@ -12,6 +14,56 @@ function Login() {
   });
 
   const [error, setError] = useState("");
+
+  const { mutate: loginRequest, isPending } = RQLoginAPI({
+    onSuccess: (data) => {
+      const userObj = data.user
+        ? {
+            ...data.user,
+            id:
+              data.user.id ||
+              data.user.userId ||
+              data.id ||
+              data.userId ||
+              null,
+          }
+        : data.role
+        ? {
+            id: data.id || data.userId || null,
+            email: data.email || formData.username.trim(),
+            role: data.role,
+            fullname: data.fullname || data.fullName || "",
+          }
+        : null;
+
+      dispatch(
+        setAuthCredentials({
+          token: data.token,
+          user: userObj,
+        })
+      );
+
+      const rawRole = userObj?.role || data.role || "";
+      const role = rawRole.toLowerCase().replace("role_", "");
+
+      if (role === "teacher") {
+        navigate("/teacher-dashboard");
+      } else if (role === "student" || role === "user") {
+        navigate("/student-dashboard");
+      } else if (role === "admin") {
+        navigate("/admin-dashboard");
+      } else if (role === "hod") {
+        navigate("/hod-dashboard");
+      } else if (role === "non_teaching" || role === "nonteaching") {
+        navigate("/non-teaching-dashboard");
+      } else {
+        setError("Unknown role: " + rawRole);
+      }
+    },
+    onError: (err) => {
+      setError(err.message || "Invalid username or password.");
+    },
+  });
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -24,7 +76,7 @@ function Login() {
     setError("");
   }
 
-  async function handleSubmit(e) {
+  function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
@@ -33,28 +85,13 @@ function Login() {
       return;
     }
 
-    try {
-  const data = await login(formData.username.trim(), formData.password);
-  const rawRole = data.user?.role || data.role || "";
-  const role = rawRole.toLowerCase().replace("role_", "");
-
-  if (role === "teacher") {
-    navigate("/teacher-dashboard");
-  } else if (role === "student" || role === "user") {
-    navigate("/student-dashboard");
-  } else if (role === "admin") {
-    navigate("/admin-dashboard");
-  } else if (role === "hod") {
-    navigate("/hod-dashboard");
-  } else if (role === "non_teaching" || role === "nonteaching") {
-    navigate("/non-teaching-dashboard");
-  } else {
-    setError("Unknown role: " + rawRole);
+    loginRequest({
+      formData: {
+        email: formData.username.trim(),
+        password: formData.password,
+      },
+    });
   }
-  } catch (err) {
-    setError(err.message || "Invalid username or password.");
-  }
-}
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
@@ -94,9 +131,10 @@ function Login() {
 
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-md text-base transition"
+            disabled={isPending}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-3 rounded-md text-base transition"
           >
-            Login
+            {isPending ? "Logging in..." : "Login"}
           </button>
         </form>
 

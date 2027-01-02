@@ -1,10 +1,12 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 import { LogOut } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { clearAuthCredentials } from "../store/authSlice";
 import { SIDEBAR_MENU } from "./sidebarConfig";
 
 export default function DashboardLayout({ children }) {
-  const { user, logout } = useAuth();
+  const user = useSelector((state) => state.auth.user);
+  const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -12,13 +14,12 @@ export default function DashboardLayout({ children }) {
   const menuItems = SIDEBAR_MENU[roleKey] || [];
 
   const handleLogout = () => {
-    logout();
+    dispatch(clearAuthCredentials());
     navigate("/login");
   };
 
   return (
     <div className="min-h-screen flex bg-slate-50">
-      
       <aside className="w-60 bg-indigo-950 text-white hidden md:flex flex-col">
         <div className="p-5 font-bold text-lg border-b border-white/10">
           Master School

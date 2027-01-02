@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+import {
+  RQRegisterAPI,
+  RQSendOtpAPI,
+  RQVerifyOtpAPI,
+} from "../../reactQuery/apis";
 
 const ROLES = [
   { label: "Student", value: "STUDENT" },
@@ -12,7 +16,6 @@ const ROLES = [
 
 function Register() {
   const navigate = useNavigate();
-  const { register, sendOtp, verifyOtp } = useAuth();
 
   const [formData, setFormData] = useState({
     role: "",
@@ -41,6 +44,43 @@ function Register() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const { mutate: sendOtpRequest } = RQSendOtpAPI({
+    onSuccess: () => {
+      setOtpStatus("sent");
+      setSuccess("OTP sent to your email.");
+    },
+    onError: (err) => {
+      setOtpStatus("idle");
+      setError(err.message || "Failed to send OTP.");
+    },
+  });
+
+  const { mutate: verifyOtpRequest } = RQVerifyOtpAPI({
+    onSuccess: () => {
+      setOtpStatus("verified");
+      setSuccess("Email verified successfully!");
+    },
+    onError: (err) => {
+      setOtpStatus("sent");
+      setError(err.message || "Invalid OTP.");
+    },
+  });
+
+  const { mutate: registerRequest, isPending: isRegistering } = RQRegisterAPI({
+    onSuccess: () => {
+      setSuccess(
+        "Registration request sent! You can log in once the admin approves your account."
+      );
+
+      setTimeout(() => {
+        navigate("/login");
+      }, 2500);
+    },
+    onError: (err) => {
+      setError(err.message || "Registration failed. Please try again.");
+    },
+  });
+
   function handleChange(e) {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
@@ -52,7 +92,7 @@ function Register() {
     }
   }
 
-  async function handleSendOtp() {
+  function handleSendOtp() {
     setError("");
     setSuccess("");
 
@@ -62,17 +102,10 @@ function Register() {
     }
 
     setOtpStatus("sending");
-    try {
-      await sendOtp(formData.email.trim());
-      setOtpStatus("sent");
-      setSuccess("OTP sent to your email.");
-    } catch (err) {
-      setOtpStatus("idle");
-      setError(err.message || "Failed to send OTP.");
-    }
+    sendOtpRequest({ email: formData.email.trim() });
   }
 
-  async function handleVerifyOtp() {
+  function handleVerifyOtp() {
     setError("");
     setSuccess("");
 
@@ -82,17 +115,15 @@ function Register() {
     }
 
     setOtpStatus("verifying");
-    try {
-      await verifyOtp(formData.email.trim(), otp.trim());
-      setOtpStatus("verified");
-      setSuccess("Email verified successfully!");
-    } catch (err) {
-      setOtpStatus("sent");
-      setError(err.message || "Invalid OTP.");
-    }
+    verifyOtpRequest({
+      formData: {
+        email: formData.email.trim(),
+        otp: otp.trim(),
+      },
+    });
   }
 
-  async function handleSubmit(e) {
+  function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setSuccess("");
@@ -217,18 +248,7 @@ function Register() {
       }),
     };
 
-    try {
-      await register(userData);
-      setSuccess(
-        "Registration request sent! You can log in once the admin approves your account."
-      );
-
-      setTimeout(() => {
-        navigate("/login");
-      }, 2500);
-    } catch (err) {
-      setError(err.message || "Registration failed. Please try again.");
-    }
+    registerRequest({ formData: userData });
   }
 
   const isVerified = otpStatus === "verified";
@@ -671,9 +691,10 @@ function Register() {
 
             <button
               type="submit"
-              className="w-full bg-linear-to-r from-[#3f38b8] to-[#5246d8] hover:from-[#342da1] hover:to-[#4539c4] text-white font-semibold py-2.5 rounded-lg text-sm shadow-sm transition"
+              disabled={isRegistering}
+              className="w-full bg-linear-to-r from-[#3f38b8] to-[#5246d8] hover:from-[#342da1] hover:to-[#4539c4] disabled:opacity-60 text-white font-semibold py-2.5 rounded-lg text-sm shadow-sm transition"
             >
-              Register
+              {isRegistering ? "Registering..." : "Register"}
             </button>
           </form>
 

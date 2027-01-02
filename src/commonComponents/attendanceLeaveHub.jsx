@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { Clock, CalendarPlus, AlertCircle, X } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { RQClockInAPI, RQClockOutAPI } from "../reactQuery/apis";
 import { addLeaveRequest } from "../store/leaveSlice";
 
 const formatClock = (date) =>
@@ -21,12 +21,12 @@ export default function AttendanceLeaveHub({
   leaveTargetText = "approval",
   onSessionChange,
 }) {
-  const { user, clockIn, clockOut } = useAuth();
   const dispatch = useDispatch();
+  const user = useSelector((state) => state.auth.user);
+  const token = useSelector((state) => state.auth.tokenData);
   const storageKey = `${roleKey.toLowerCase()}_attendance`;
 
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [apiLoading, setApiLoading] = useState(false);
   const [apiError, setApiError] = useState("");
 
   const [status, setStatus] = useState(() => {
@@ -54,7 +54,6 @@ export default function AttendanceLeaveHub({
     }
   });
 
-  // Leave modal
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [leaveForm, setLeaveForm] = useState({
     fromDate: "",
@@ -63,24 +62,8 @@ export default function AttendanceLeaveHub({
   });
   const [leaveMessage, setLeaveMessage] = useState("");
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (onSessionChange) {
-      onSessionChange({ status, clockInTime, clockOutTime });
-    }
-  }, [status, clockInTime, clockOutTime, onSessionChange]);
-
-  const handleClockIn = async () => {
-    setApiError("");
-    setApiLoading(true);
-    try {
-      const res = await clockIn(roleKey);
+  const { mutate: clockInRequest, isPending: isClockingIn } = RQClockInAPI({
+    onSuccess: (res) => {
       const serverInTime = res?.clockInTime || new Date().toISOString();
       setStatus("clocked_in");
       setClockInTime(serverInTime);
@@ -94,18 +77,14 @@ export default function AttendanceLeaveHub({
           clockOutTime: null,
         })
       );
-    } catch (err) {
+    },
+    onError: (err) => {
       setApiError(err.message || "Clock-in failed.");
-    } finally {
-      setApiLoading(false);
-    }
-  };
+    },
+  });
 
-  const handleClockOut = async () => {
-    setApiError("");
-    setApiLoading(true);
-    try {
-      const res = await clockOut(roleKey);
+  const { mutate: clockOutRequest, isPending: isClockingOut } = RQClockOutAPI({
+    onSuccess: (res) => {
       const serverOutTime = res?.clockOutTime || new Date().toISOString();
       const serverInTime = res?.clockInTime || clockInTime;
       setStatus("clocked_out");
@@ -120,11 +99,41 @@ export default function AttendanceLeaveHub({
           clockOutTime: serverOutTime,
         })
       );
-    } catch (err) {
+    },
+    onError: (err) => {
       setApiError(err.message || "Clock-out failed.");
-    } finally {
-      setApiLoading(false);
+    },
+  });
+
+  const apiLoading = isClockingIn || isClockingOut;
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (onSessionChange) {
+      onSessionChange({ status, clockInTime, clockOutTime });
     }
+  }, [status, clockInTime, clockOutTime, onSessionChange]);
+
+  const handleClockIn = () => {
+    setApiError("");
+    clockInRequest({
+      token,
+      formData: { id: user?.id, role: roleKey },
+    });
+  };
+
+  const handleClockOut = () => {
+    setApiError("");
+    clockOutRequest({
+      token,
+      formData: { id: user?.id, role: roleKey },
+    });
   };
 
   const getWorkedDuration = () => {
@@ -247,7 +256,7 @@ export default function AttendanceLeaveHub({
                 className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Clock className="w-4 h-4" />
-                {apiLoading ? "Clocking In..." : "Clock In"}
+                {isClockingIn ? "Clocking In..." : "Clock In"}
               </button>
             )}
 
@@ -258,7 +267,7 @@ export default function AttendanceLeaveHub({
                 className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Clock className="w-4 h-4" />
-                {apiLoading ? "Clocking Out..." : "Clock Out"}
+                {isClockingOut ? "Clocking Out..." : "Clock Out"}
               </button>
             )}
 
@@ -269,7 +278,7 @@ export default function AttendanceLeaveHub({
                 className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Clock className="w-4 h-4" />
-                {apiLoading ? "Clocking In..." : "Clock In Again"}
+                {isClockingIn ? "Clocking In..." : "Clock In Again"}
               </button>
             )}
 
