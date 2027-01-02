@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { CheckCircle2, CalendarDays, CalendarPlus } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
+import { RQGetAttendance } from "../../reactQuery/apis";
 import AttendanceLeaveHub from "../../commonComponents/attendanceLeaveHub";
 import LeaveRequestsTable from "../../commonComponents/leaveRequestsTable";
 
@@ -46,26 +46,37 @@ const getStatusBadgeClass = (status) => {
 };
 
 export default function NonTeachingDashboard() {
-  const { user, getAttendanceSummary } = useAuth();
+  const user = useSelector((state) => state.auth.user);
+  const token = useSelector((state) => state.auth.tokenData);
   const leaves = useSelector((state) => state.leaves.requests);
   const [session, setSession] = useState({ status: "idle" });
-  const [presentDays, setPresentDays] = useState(0);
-  const [todayRecord, setTodayRecord] = useState(null);
-  const [records, setRecords] = useState([]);
-  const [loadingAttendance, setLoadingAttendance] = useState(true);
+
+  const {
+    data: attendanceData,
+    isLoading: loadingAttendance,
+    refetch: refetchAttendance,
+  } = RQGetAttendance("NONTEACHING", user?.id, token);
 
   useEffect(() => {
-    if (!user?.id) return;
-    setLoadingAttendance(true);
-    getAttendanceSummary("NON_TEACHING")
-      .then((data) => {
-        setPresentDays(data.presentDays ?? 0);
-        setTodayRecord(data.todayRecord ?? null);
-        setRecords(Array.isArray(data.records) ? data.records : []);
-      })
-      .catch((err) => console.error("Attendance summary error:", err.message))
-      .finally(() => setLoadingAttendance(false));
-  }, [user?.id, session.status]);
+    if (user?.id && token) {
+      refetchAttendance();
+    }
+  }, [session.status, user?.id, token, refetchAttendance]);
+
+  const rawRecords = Array.isArray(attendanceData)
+    ? attendanceData
+    : attendanceData?.records || [];
+
+  const records = [...rawRecords].sort((a, b) =>
+    (b.date || "").localeCompare(a.date || "")
+  );
+
+  const todayIST = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  });
+  const todayRecord = records.find((r) => r.date === todayIST) || null;
+  const presentDays =
+    records.length > 0 ? records[0].presentDayCount ?? 0 : 0;
 
   const myLeaves = leaves.filter(
     (item) =>
@@ -126,7 +137,6 @@ export default function NonTeachingDashboard() {
         </div>
       </div>
 
-      {/* Recent Attendance Table */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
           <h3 className="font-semibold text-slate-800">Recent Attendance</h3>

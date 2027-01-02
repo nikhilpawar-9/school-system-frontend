@@ -12,7 +12,7 @@ import NonTeachingDashboard from "./pages/nonTeaching/nonTeachingDashboard";
 import AdminDashboard from "./pages/admin/adminDashboard";
 import ExamForm from "./pages/student/examForm";
 import PendingApprovals from "./pages/admin/pendingApprovals";
-import AccountSettings from "./pages/commonScreens/account";
+import AccountSettings from "./pages/commonScreens/accountPage";
 
 function App() {
   return (

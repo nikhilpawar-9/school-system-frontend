@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { useSelector } from "react-redux";
+import { RQGetUserById } from "../../reactQuery/apis";
 
 export default function AccountSettings() {
   const [activeTab, setActiveTab] = useState("profile");
   const [message, setMessage] = useState("");
 
-  const { user, getUserById } = useAuth();
+  const user = useSelector((state) => state.auth.user);
+  const token = useSelector((state) => state.auth.tokenData);
+  const userId = user?.id || user?._id || user?.userId;
+
+  const { data: userData } = RQGetUserById(userId, token);
 
   const [fullName, setFullName] = useState(
     user?.fullname || user?.fullName || user?.name || ""
@@ -33,8 +38,6 @@ export default function AccountSettings() {
 
   useEffect(() => {
     if (!user) return;
-
-    
     setFullName(user.fullname || user.fullName || user.name || "");
     setUsername(user.username || "");
     setEmail(user.email || "");
@@ -42,31 +45,24 @@ export default function AccountSettings() {
     setGender(user.gender || "");
     setDob(user.birthDate || user.dob || user.dateOfBirth || "");
     setAddress(user.address || "");
+  }, [user]);
 
-   
-    const userId = user?.id || user?._id || user?.userId;
-    if (!userId) return;
-
-    getUserById(userId)
-      .then((data) => {
-        if (data.fullname || data.fullName || data.name) {
-          setFullName(data.fullname || data.fullName || data.name);
-        }
-        if (data.username) setUsername(data.username);
-        if (data.email) setEmail(data.email);
-        if (data.mobileNo || data.mobile || data.phoneNumber) {
-          setMobile(data.mobileNo || data.mobile || data.phoneNumber);
-        }
-        if (data.gender) setGender(data.gender);
-        if (data.birthDate || data.dob || data.dateOfBirth) {
-          setDob(data.birthDate || data.dob || data.dateOfBirth);
-        }
-        if (data.address) setAddress(data.address);
-      })
-      .catch((err) => {
-        console.error("Failed to fetch user details:", err.message);
-      });
-  }, [user, getUserById]);
+  useEffect(() => {
+    if (!userData) return;
+    if (userData.fullname || userData.fullName || userData.name) {
+      setFullName(userData.fullname || userData.fullName || userData.name);
+    }
+    if (userData.username) setUsername(userData.username);
+    if (userData.email) setEmail(userData.email);
+    if (userData.mobileNo || userData.mobile || userData.phoneNumber) {
+      setMobile(userData.mobileNo || userData.mobile || userData.phoneNumber);
+    }
+    if (userData.gender) setGender(userData.gender);
+    if (userData.birthDate || userData.dob || userData.dateOfBirth) {
+      setDob(userData.birthDate || userData.dob || userData.dateOfBirth);
+    }
+    if (userData.address) setAddress(userData.address);
+  }, [userData]);
 
   const getInitials = (name, userEmail) => {
     if (name && name.trim().length > 0) {
@@ -130,7 +126,6 @@ export default function AccountSettings() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 font-sans text-gray-900">
-      {/* Modern Cover + Overlapping Avatar Profile Card */}
       <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden mb-6">
         <div className="h-24 sm:h-28 bg-linear-to-r from-[#191d52] via-[#312e81] to-[#4f46e5] relative overflow-hidden">
           <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full bg-white/10 blur-2xl" />
@@ -171,7 +166,6 @@ export default function AccountSettings() {
         </div>
       </div>
 
-      {/* Success Banner */}
       {message && (
         <div className="mb-6 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium flex items-center justify-between shadow-sm">
           <span>{message}</span>
@@ -185,7 +179,6 @@ export default function AccountSettings() {
         </div>
       )}
 
-      {/* Pill-Style Navigation Tabs */}
       <div className="inline-flex flex-wrap gap-1.5 bg-gray-100 p-1.5 rounded-xl mb-6">
         <button
           type="button"
@@ -224,9 +217,7 @@ export default function AccountSettings() {
         </button>
       </div>
 
-      {/* Main Content Card */}
       <section className="space-y-6">
-        {/* TAB 1: GENERAL PROFILE */}
         {activeTab === "profile" && (
           <form
             onSubmit={saveProfile}
@@ -369,7 +360,6 @@ export default function AccountSettings() {
           </form>
         )}
 
-        {/* TAB 2: PASSWORD & SECURITY */}
         {activeTab === "security" && (
           <form
             onSubmit={savePassword}
@@ -437,7 +427,6 @@ export default function AccountSettings() {
           </form>
         )}
 
-        {/* TAB 3: NOTIFICATIONS */}
         {activeTab === "notifications" && (
           <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
             <div className="px-6 py-5 border-b border-gray-100">
